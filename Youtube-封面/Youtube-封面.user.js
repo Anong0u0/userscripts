@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Youtube封面
 // @namespace    http://tampermonkey.net/
-// @version      0.1
+// @version      0.1.1
 // @description  獲取影片封面！
 // @author       Anong0u0
 // @include      *youtube.com*
@@ -18,6 +18,7 @@ window.onload = function() {
     ea.text="封面";
     ea.id= "ytCover";
     ea.target= "_blank";
+    ea.hidden= true;
     ea.style='text-decoration:none;font-size: 2em;font-family: "Chiron Sans HK WS";';
     document.querySelector("#start").append(elink);
     document.querySelector("#start").append(ea);
