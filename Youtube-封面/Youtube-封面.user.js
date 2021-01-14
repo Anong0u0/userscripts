@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         Youtube封面
 // @namespace    http://tampermonkey.net/
-// @version      0.1.1
+// @version      0.1.2
 // @description  獲取影片封面！
 // @author       Anong0u0
-// @include      *youtube.com*
+// @include      *//www.youtube.com/*
 // @grant        none
 // ==/UserScript==
 
