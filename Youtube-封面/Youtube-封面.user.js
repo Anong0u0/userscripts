@@ -3,7 +3,7 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            0.1.3
+// @version            0.1.4
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
@@ -19,11 +19,11 @@ window.onload = function() {
     elink.rel = "stylesheet";
     elink.href = "https://cdn.jsdelivr.net/gh/chiron-fonts/chiron-sans-hk@2.031/build/webfont/css/Medium.css";
     var ea = document.createElement("a");
-    ea.text="封面";
-    ea.id= "ytCover";
-    ea.target= "_blank";
-    ea.hidden= true;
-    ea.style='text-decoration:none;font-size: 2em;font-family: "Chiron Sans HK WS";';
+    ea.text = document.querySelector("html").lang.indexOf("zh")!=-1?"封面":"Cover";
+    ea.id = "ytCover";
+    ea.target = "_blank";
+    ea.hidden = true;
+    ea.style = 'text-decoration:none;font-size: 2em;font-family: "Chiron Sans HK WS";';
     document.querySelector("#start").append(elink);
     document.querySelector("#start").append(ea);
 
@@ -44,7 +44,7 @@ window.onload = function() {
                 var video_id = null;
                 window.location.search.replace("?","").split('&').forEach((s)=>{if(s.startsWith("v=")){video_id=s.replace("v=","")};});
                 ytC.hidden = (video_id == null);
-                ytC.href= "https://i.ytimg.com/vi/" + video_id + "/maxresdefault.jpg";
+                ytC.href = "https://i.ytimg.com/vi/" + video_id + "/maxresdefault.jpg";
             }
         })
     });
