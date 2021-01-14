@@ -1,11 +1,15 @@
 // ==UserScript==
-// @name         Youtube封面
-// @namespace    http://tampermonkey.net/
-// @version      0.1.2
-// @description  獲取影片封面！
-// @author       Anong0u0
-// @include      *//www.youtube.com/*
-// @grant        none
+// @name               Youtube 封面
+// @name:en            Youtube Cover
+// @name:zh-CN         youtube 封面
+// @namespace          http://tampermonkey.net/
+// @version            0.1.3
+// @description        獲取影片封面！
+// @description:en     Get the cover of youtube video！
+// @description:zh-CN  获取视频封面！
+// @author             Anong0u0
+// @include            *//www.youtube.com/*
+// @grant              none
 // ==/UserScript==
 
 
@@ -49,7 +53,3 @@ window.onload = function() {
     urlChange.observe(title, {childList: true});
     darkMode.observe(mas, {attributes: true});
 }
-
-
-
-
