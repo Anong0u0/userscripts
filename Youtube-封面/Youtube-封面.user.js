@@ -3,7 +3,7 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            0.1.4
+// @version            0.1.5
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
@@ -13,8 +13,11 @@
 // ==/UserScript==
 
 
-window.onload = function() {
+async function sleep(ms = 0) {return new Promise(r => setTimeout(r, ms));}
 
+window.addEventListener("load",async () =>
+{
+    await sleep(300);
     var elink = document.createElement("link");
     elink.rel = "stylesheet";
     elink.href = "https://cdn.jsdelivr.net/gh/chiron-fonts/chiron-sans-hk@2.031/build/webfont/css/Medium.css";
@@ -33,23 +36,23 @@ window.onload = function() {
     ytC.style.color = mas.dark? "white":"black";
     var oldHref = null
 
-    var urlChange = new MutationObserver(function(mutations)
+    var urlChange = new MutationObserver((mutations) =>
     {
-        mutations.forEach(function(mutation)
+        if (oldHref != document.location.href)
         {
-            if (oldHref != document.location.href)
-            {
-                oldHref = document.location.href
+            oldHref = document.location.href
 
-                var video_id = null;
-                window.location.search.replace("?","").split('&').forEach((s)=>{if(s.startsWith("v=")){video_id=s.replace("v=","")};});
-                ytC.hidden = (video_id == null);
-                ytC.href = "https://i.ytimg.com/vi/" + video_id + "/maxresdefault.jpg";
-            }
-        })
+            var video_id = null;
+            window.location.search.replace("?","").split('&').forEach((s)=>{if(s.startsWith("v=")){video_id=s.replace("v=","")};});
+            ytC.hidden = (video_id == null);
+            ytC.href = "https://i.ytimg.com/vi/" + video_id + "/maxresdefault.jpg";
+        }
     });
-    var darkMode = new MutationObserver(function(mutations){ytC.style.color = mas.dark? "white":"black"});
+    var darkMode = new MutationObserver((mutations) => {ytC.style.color = mas.dark? "white":"black"});
 
     urlChange.observe(title, {childList: true});
     darkMode.observe(mas, {attributes: true});
-}
+});
+
+
+
