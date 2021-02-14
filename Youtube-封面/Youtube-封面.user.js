@@ -3,7 +3,7 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            0.1.5
+// @version            0.2
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
@@ -12,12 +12,25 @@
 // @grant              none
 // ==/UserScript==
 
+console.log("youtube Cover is loading");
+loadBtn();
 
-async function sleep(ms = 0) {return new Promise(r => setTimeout(r, ms));}
-
-window.addEventListener("load",async () =>
+function checkImg(imgUrl)
 {
-    await sleep(300);
+  return new Promise(function(resolve, reject)
+  {
+  var img = new Image();
+  img.src = imgUrl;
+  img.onload = () => {resolve(img);}
+  img.onerror = () => {reject(img);}
+  })
+}
+
+function loadBtn()
+{
+console.log("try load");
+if(document.querySelector("#start")!=null) {(function()
+{
     var elink = document.createElement("link");
     elink.rel = "stylesheet";
     elink.href = "https://cdn.jsdelivr.net/gh/chiron-fonts/chiron-sans-hk@2.031/build/webfont/css/Medium.css";
@@ -29,12 +42,14 @@ window.addEventListener("load",async () =>
     ea.style = 'text-decoration:none;font-size: 2em;font-family: "Chiron Sans HK WS";';
     document.querySelector("#start").append(elink);
     document.querySelector("#start").append(ea);
+    console.log("done");
 
     var ytC = document.querySelector("#ytCover");
     var mas = document.querySelector("#masthead");
-    var title = document.querySelector("title");
+    var body = document.querySelector("body");
     ytC.style.color = mas.dark? "white":"black";
     var oldHref = null
+    var imgTag = ["mqdefault", "hqdefault", "sddefault", "maxresdefault"]
 
     var urlChange = new MutationObserver((mutations) =>
     {
@@ -45,14 +60,22 @@ window.addEventListener("load",async () =>
             var video_id = null;
             window.location.search.replace("?","").split('&').forEach((s)=>{if(s.startsWith("v=")){video_id=s.replace("v=","")};});
             ytC.hidden = (video_id == null);
-            ytC.href = "https://i.ytimg.com/vi/" + video_id + "/maxresdefault.jpg";
+            if (video_id == null) return;
+
+            ytC.href = "https://i.ytimg.com/vi/" + video_id + "/default.jpg";
+            for(let i = 0; i < imgTag.length; i++)
+            {
+                let url = "https://i.ytimg.com/vi/" + video_id + "/" + imgTag[i] + ".jpg";
+                checkImg(url).then((img)=>{if(img.width>120 && img.height>90) ytC.href = url;})
+            }
         }
     });
     var darkMode = new MutationObserver((mutations) => {ytC.style.color = mas.dark? "white":"black"});
 
-    urlChange.observe(title, {childList: true});
+    urlChange.observe(body, {childList: true, subtree: true});
     darkMode.observe(mas, {attributes: true});
-});
-
+})();}
+else {setTimeout(loadBtn, 200);}
+}
 
 
