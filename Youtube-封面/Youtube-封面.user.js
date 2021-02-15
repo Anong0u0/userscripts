@@ -3,7 +3,7 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            0.2
+// @version            0.2.1
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
@@ -15,14 +15,15 @@
 console.log("youtube Cover is loading");
 loadBtn();
 
+async function delay(ms = 0){return new Promise((r)=>{setTimeout(r, ms)})}
+
 function checkImg(imgUrl)
 {
   return new Promise(function(resolve, reject)
   {
-  var img = new Image();
-  img.src = imgUrl;
-  img.onload = () => {resolve(img);}
-  img.onerror = () => {reject(img);}
+      var img = new Image();
+      img.src = imgUrl;
+      img.onload = () => {resolve(img);}
   })
 }
 
@@ -51,7 +52,7 @@ if(document.querySelector("#start")!=null) {(function()
     var oldHref = null
     var imgTag = ["mqdefault", "hqdefault", "sddefault", "maxresdefault"]
 
-    var urlChange = new MutationObserver((mutations) =>
+    var urlChange = new MutationObserver(async (mutations) =>
     {
         if (oldHref != document.location.href)
         {
@@ -67,6 +68,7 @@ if(document.querySelector("#start")!=null) {(function()
             {
                 let url = "https://i.ytimg.com/vi/" + video_id + "/" + imgTag[i] + ".jpg";
                 checkImg(url).then((img)=>{if(img.width>120 && img.height>90) ytC.href = url;})
+                await delay(50);
             }
         }
     });
@@ -75,7 +77,7 @@ if(document.querySelector("#start")!=null) {(function()
     urlChange.observe(body, {childList: true, subtree: true});
     darkMode.observe(mas, {attributes: true});
 })();}
-else {setTimeout(loadBtn, 200);}
+else {setTimeout(loadBtn, 300);}
 }
 
 
