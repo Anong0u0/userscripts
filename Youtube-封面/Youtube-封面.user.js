@@ -3,7 +3,7 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            1.0.1
+// @version            1.0.2
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
@@ -15,6 +15,7 @@
 console.log("youtube Cover is loading");
 (async () => // onStart
 {
+    let tryTimes = 0;
     while(true)
     {
         console.log("try load");
@@ -23,6 +24,8 @@ console.log("youtube Cover is loading");
             load();
             return;
         }
+        if(tryTimes>10) return;
+        tryTimes++;
         await delay(300);
     }
 })();
@@ -155,7 +158,6 @@ function load()
     </div>`
 
     document.querySelector("#start").append(div);
-    console.log("done");
 
     var ytC = document.querySelector("#ytCover");
     var ytLH = document.querySelector("#ytListHead");
@@ -171,7 +173,7 @@ function load()
         let list = e.querySelector(".list");
         e.onmouseenter = () =>
         {
-            list.style.top = (getXY(e).Y/10-1)+"em";
+            list.style.top = (getXY(e).Y/10-0.5)+"em";
             list.style.left = parseFloat(ytLH.style.left) + 9.7 + "em";
             list.hidden = false;
         };
@@ -216,7 +218,7 @@ function load()
         {
             oldHref = document.location.href
 
-            var video_id = null;
+            let video_id = null;
             window.location.search.replace("?","").split('&').forEach((s)=>{if(s.startsWith("v=")){video_id=s.replace("v=","")};});
             ytC.hidden = (video_id == null);
             if (video_id == null) return;
@@ -227,9 +229,21 @@ function load()
                 let url = "https://i.ytimg.com/vi/" + video_id + "/" + e.getAttribute("tag") + "default.jpg";
                 checkImg(url).then((img)=>{e.hidden=!(img.width>120 && img.height>90);});
             });
-            document.querySelectorAll(".linkBtn").forEach((e)=>{e.href = "https://i.ytimg.com/vi/" + video_id + "/" + e.getAttribute("imgTag") + ".jpg";});
+
+            let Btns = document.querySelectorAll(".linkBtn");
+            Btns.forEach((e)=>{e.href = "https://i.ytimg.com/vi/" + video_id + "/" + e.getAttribute("imgTag") + ".jpg";});
+            checkImg("https://i.ytimg.com/vi/" + video_id + "/mq1.jpg").then((img)=>
+            {
+                 console.log(img.width<=120 && img.height<=90)
+                if(img.width<=120 && img.height<=90)
+                    {Btns.forEach((e)=>{e.hidden=(e.getAttribute("imgTag").indexOf("default")==-1);});}
+                else
+                    {Btns.forEach((e)=>{e.hidden=false});}
+            });
         }
     }).observe(document.body, {childList: true, subtree: true});
+
+    console.log("done");
 }
 
 
