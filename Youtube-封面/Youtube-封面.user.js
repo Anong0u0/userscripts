@@ -3,7 +3,7 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            1.0.2
+// @version            1.0.3
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
@@ -85,14 +85,14 @@ function load()
             text-decoration: none;
         }
 
-        div.item {
+        .list-item {
             text-align: center;
             font-size: 1.5em;
             color: var(--yt-spec-text-primary);
             height: 2.5em;
             line-height: 2.5em;
         }
-        .item:hover {
+        .list-item:hover {
             background: #AAA;
             box-shadow: 0 4px 5px rgba(0, 0, 0, 0.2);
         }
@@ -109,48 +109,48 @@ function load()
 
         <div class="list" id="ytListHead" style="border-top: none; top: 4.8em; left: 19em; width: 9.6em" hidden>
 
-            <div class="item slide" tag="maxres">1280x720+
+            <div class="list-item slide" tag="maxres">1280x720+
                 <div class="list" style="border-left: none; width: 11.5em" hidden>
-                    <a class="linkBtn" imgTag="maxresdefault"><div class="item">maxresdefault</div></a>
-                    <a class="linkBtn" imgTag="maxres1"><div class="item">maxres1</div></a>
-                    <a class="linkBtn" imgTag="maxres2"><div class="item">maxres2</div></a>
-                    <a class="linkBtn" imgTag="maxres3"><div class="item">maxres3</div></a>
+                    <a class="linkBtn" imgTag="maxresdefault"><div class="list-item">maxresdefault</div></a>
+                    <a class="linkBtn" imgTag="maxres1"><div class="list-item">maxres1</div></a>
+                    <a class="linkBtn" imgTag="maxres2"><div class="list-item">maxres2</div></a>
+                    <a class="linkBtn" imgTag="maxres3"><div class="list-item">maxres3</div></a>
                 </div>
             </div>
 
-            <div class="item slide" tag="sd">640x480
+            <div class="list-item slide" tag="sd">640x480
                 <div class="list" style="border-left: none; width: 8.5em" hidden>
-                    <a class="linkBtn" imgTag="sddefault"><div class="item">sddefault</div></a>
-                    <a class="linkBtn" imgTag="sd1"><div class="item">sd1</div></a>
-                    <a class="linkBtn" imgTag="sd2"><div class="item">sd2</div></a>
-                    <a class="linkBtn" imgTag="sd3"><div class="item">sd3</div></a>
+                    <a class="linkBtn" imgTag="sddefault"><div class="list-item">sddefault</div></a>
+                    <a class="linkBtn" imgTag="sd1"><div class="list-item">sd1</div></a>
+                    <a class="linkBtn" imgTag="sd2"><div class="list-item">sd2</div></a>
+                    <a class="linkBtn" imgTag="sd3"><div class="list-item">sd3</div></a>
                 </div>
             </div>
 
-            <div class="item slide" tag="hq">480x360
+            <div class="list-item slide" tag="hq">480x360
                 <div class="list" style="border-left: none; width: 8.5em" hidden>
-                    <a class="linkBtn" imgTag="hqdefault"><div class="item">hqdefault</div></a>
-                    <a class="linkBtn" imgTag="hq1"><div class="item">hq1</div></a>
-                    <a class="linkBtn" imgTag="hq2"><div class="item">hq2</div></a>
-                    <a class="linkBtn" imgTag="hq3"><div class="item">hq3</div></a>
+                    <a class="linkBtn" imgTag="hqdefault"><div class="list-item">hqdefault</div></a>
+                    <a class="linkBtn" imgTag="hq1"><div class="list-item">hq1</div></a>
+                    <a class="linkBtn" imgTag="hq2"><div class="list-item">hq2</div></a>
+                    <a class="linkBtn" imgTag="hq3"><div class="list-item">hq3</div></a>
                 </div>
             </div>
 
-            <div class="item slide" tag="mq">320x180
+            <div class="list-item slide" tag="mq">320x180
                 <div class="list" style="border-left: none; width: 8.5em" hidden>
-                    <a class="linkBtn" imgTag="mqdefault"><div class="item">mqdefault</div></a>
-                    <a class="linkBtn" imgTag="mq1"><div class="item">mq1</div></a>
-                    <a class="linkBtn" imgTag="mq2"><div class="item">mq2</div></a>
-                    <a class="linkBtn" imgTag="mq3"><div class="item">mq3</div></a>
+                    <a class="linkBtn" imgTag="mqdefault"><div class="list-item">mqdefault</div></a>
+                    <a class="linkBtn" imgTag="mq1"><div class="list-item">mq1</div></a>
+                    <a class="linkBtn" imgTag="mq2"><div class="list-item">mq2</div></a>
+                    <a class="linkBtn" imgTag="mq3"><div class="list-item">mq3</div></a>
                 </div>
             </div>
 
-            <div class="item slide" tag="skip">120x90
+            <div class="list-item slide" tag="skip">120x90
                 <div class="list" style="border-left: none; width: 6.5em" hidden>
-                    <a class="linkBtn" imgTag="default"><div class="item">default</div></a>
-                    <a class="linkBtn" imgTag="1"><div class="item">1</div></a>
-                    <a class="linkBtn" imgTag="2"><div class="item">2</div></a>
-                    <a class="linkBtn" imgTag="3"><div class="item">3</div></a>
+                    <a class="linkBtn" imgTag="default"><div class="list-item">default</div></a>
+                    <a class="linkBtn" imgTag="1"><div class="list-item">1</div></a>
+                    <a class="linkBtn" imgTag="2"><div class="list-item">2</div></a>
+                    <a class="linkBtn" imgTag="3"><div class="list-item">3</div></a>
                 </div>
             </div>
 
@@ -163,7 +163,6 @@ function load()
     var ytLH = document.querySelector("#ytListHead");
 
     document.querySelectorAll(".linkBtn").forEach((e)=>{e.target="_blank"});
-
     ytC.innerText = document.querySelector("html").lang.indexOf("zh")!=-1?"封面":"Cover";;
 
     window.onresize = () => {ytLH.style.left = (getXY(ytC).X/10-1)+"em";}
@@ -177,34 +176,27 @@ function load()
             list.style.left = parseFloat(ytLH.style.left) + 9.7 + "em";
             list.hidden = false;
         };
-        e.onmouseleave = () =>
-        {
-            list.hidden = true;
-        }
+        e.onmouseleave = () => {list.hidden = true;}
     })
 
     var hide;
     ytC.onmouseenter = () =>
     {
-        //console.log("C in");
         hide = false;
         ytLH.hidden = false;
     };
     ytC.onmouseleave = async () =>
     {
-        //console.log("C out");
         hide = true;
         await delay(500);
         ytLH.hidden = hide;
     };
     ytLH.onmouseenter = () =>
     {
-        //console.log("L in");
         hide = false;
     };
     ytLH.onmouseleave = async () =>
     {
-        //console.log("L out");
         hide = true;
         await delay(200);
         ytLH.hidden = hide;
@@ -234,7 +226,6 @@ function load()
             Btns.forEach((e)=>{e.href = "https://i.ytimg.com/vi/" + video_id + "/" + e.getAttribute("imgTag") + ".jpg";});
             checkImg("https://i.ytimg.com/vi/" + video_id + "/mq1.jpg").then((img)=>
             {
-                 console.log(img.width<=120 && img.height<=90)
                 if(img.width<=120 && img.height<=90)
                     {Btns.forEach((e)=>{e.hidden=(e.getAttribute("imgTag").indexOf("default")==-1);});}
                 else
