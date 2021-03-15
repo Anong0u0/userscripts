@@ -3,7 +3,7 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            1.0.3
+// @version            1.1.0
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
@@ -76,7 +76,7 @@ function load()
             border: 1px solid var(--yt-spec-10-percent-layer);
             padding: 0.5em 0;
             position: fixed;
-            z-index: 999;
+            z-index: 114514;
             max-height: 20em;
             font-size: 10px
         }
@@ -99,6 +99,17 @@ function load()
 
         .slide {
             cursor: default
+        }
+
+        img.preview {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1919810;
+            max-width: 100vw;
+            max-height: 65vh;
+            border: 3px solid #FFF;
         }
 
     </style>
@@ -158,12 +169,15 @@ function load()
     </div>`
 
     document.querySelector("#start").append(div);
+    var preview = document.createElement("img");
+    preview.setAttribute("class", "preview");
+    document.body.append(preview);
 
     var ytC = document.querySelector("#ytCover");
     var ytLH = document.querySelector("#ytListHead");
+    var video_id;
 
-    document.querySelectorAll(".linkBtn").forEach((e)=>{e.target="_blank"});
-    ytC.innerText = document.querySelector("html").lang.indexOf("zh")!=-1?"封面":"Cover";;
+    ytC.innerText = document.querySelector("html").lang.indexOf("zh")!=-1?"封面":"Cover";
 
     window.onresize = () => {ytLH.style.left = (getXY(ytC).X/10-1)+"em";}
 
@@ -177,7 +191,17 @@ function load()
             list.hidden = false;
         };
         e.onmouseleave = () => {list.hidden = true;}
-    })
+    });
+    document.querySelectorAll(".linkBtn").forEach((e)=>
+    {
+        e.onmouseenter = () =>
+        {
+            preview.hidden = false;
+            preview.src = "https://i.ytimg.com/vi/" + video_id + "/" + e.getAttribute("imgTag") + ".jpg";
+        };
+        e.onmouseleave = () => {preview.hidden = true;}
+        e.target="_blank";
+    });
 
     var hide;
     ytC.onmouseenter = () =>
@@ -203,14 +227,14 @@ function load()
     };
 
 
-    var oldHref = null
+    var oldHref = null;
     new MutationObserver(() => // onUrlChange
     {
         if (oldHref != document.location.href)
         {
             oldHref = document.location.href
 
-            let video_id = null;
+            video_id = null;
             window.location.search.replace("?","").split('&').forEach((s)=>{if(s.startsWith("v=")){video_id=s.replace("v=","")};});
             ytC.hidden = (video_id == null);
             if (video_id == null) return;
