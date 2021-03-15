@@ -3,7 +3,7 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            1.2.1
+// @version            1.2.2
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
@@ -108,9 +108,9 @@ function load()
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            z-index: 1919810;
+            z-index: 2000;
             max-width: 100vw;
-            max-height: 60vh;
+            max-height: 70vh;
             min-width: 40vw;
             border: 3px solid #FFF;
         }
