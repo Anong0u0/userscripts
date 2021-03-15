@@ -3,7 +3,7 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            1.2.0
+// @version            1.2.1
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
@@ -36,7 +36,7 @@ function delay(ms = 0){return new Promise((r)=>{setTimeout(r, ms)})}
 
 function getXY(element)
 {
-    var x = 0, y = 0;
+    let x = 0, y = 0;
     while (element)
     {
         x += element.offsetLeft - element.scrollLeft + element.clientLeft;
@@ -50,7 +50,7 @@ function checkImg(imgUrl)
 {
   return new Promise(function(resolve)
   {
-      var img = new Image();
+      let img = new Image();
       img.src = imgUrl;
       img.onload = () => {resolve(img);}
   })
@@ -175,7 +175,7 @@ function load()
                 </div>
             </div>
 
-            <button class="list-item">Preview: <span id="previewColor" style="font-weight: bold;">On</span></button>
+            <button class="list-item">: <span id="previewColor" style="font-weight: bold;">On</span></button>
         </div>
     </div>`
 
@@ -187,23 +187,22 @@ function load()
 
     var ytC = document.querySelector("#ytCover");
     var ytLH = document.querySelector("#ytListHead");
+    var Btns = document.querySelectorAll(".linkBtn");
     var previewBtn = document.querySelector(".list > button");
-    var video_id;
+    var Lang = { cover: {"en":"Cover", "tc":"封面", "sc":"封面"},
+               preview: {"en":"Preview", "tc":"圖片預覽", "sc":"图片预览"},
+                    on: {"en":"On", "tc":"開", "sc":"开"},
+                   off: {"en":"Off", "tc":"關", "sc":"关"}};
+    var usedLang;
 
     if (document.querySelector("html").lang.indexOf("zh")!=-1)
-    {
-        ytC.innerText = "封面";
-        if (document.querySelector("html").lang.indexOf("CN")!=-1)
-            {previewBtn.innerHTML = previewBtn.innerHTML.replace("Preview", "图片预览")}
-        else
-            {previewBtn.innerHTML = previewBtn.innerHTML.replace("Preview", "圖片預覽")}
-        ytLH.style.width = "10.4em";
-    }
+        {usedLang = document.querySelector("html").lang.indexOf("CN")!=-1?"sc":"tc";}
     else
-    {
-        ytC.innerText = "Cover";
-        ytLH.style.width = "10em";
-    }
+        {usedLang = "en";}
+
+    ytC.innerText = Lang.cover[usedLang];
+    previewBtn.innerHTML = Lang.preview[usedLang] + previewBtn.innerHTML;
+    ytLH.style.width = usedLang=="en"?"10em":"10.4em";
 
     window.onresize = () => {ytLH.style.left = (getXY(ytC).X/10-1)+"em";}
 
@@ -218,11 +217,11 @@ function load()
         };
         e.onmouseleave = () => {list.hidden = true;}
     });
-    document.querySelectorAll(".linkBtn").forEach((e)=>
+    Btns.forEach((e)=>
     {
         e.onmouseenter = () =>
         {
-            if(GM_getValue("previewOn")) return;
+            if(!GM_getValue("previewOn")) return;
             preview.hidden = false;
             preview.src = e.href;
         };
@@ -230,24 +229,25 @@ function load()
         e.target="_blank";
     });
     var previewColor = document.querySelector("#previewColor");
-    var previewChange = () =>
+
+    var previewBtnChange = () =>
     {
-        if (!GM_getValue("previewOn"))
+        if (GM_getValue("previewOn"))
         {
             previewColor.style.color = "green";
-            previewColor.innerText = "On";
+            previewColor.innerText = Lang.on[usedLang];
         }
         else
         {
             previewColor.style.color = "red";
-            previewColor.innerText = "Off";
+            previewColor.innerText = Lang.off[usedLang];
         }
     };
-    previewChange();
+    previewBtnChange();
     previewBtn.onclick = () =>
     {
         GM_setValue("previewOn", !GM_getValue("previewOn"));
-        previewChange();
+        previewBtnChange();
     };
 
 
@@ -282,7 +282,7 @@ function load()
         {
             oldHref = document.location.href
 
-            video_id = null;
+            let video_id = null;
             window.location.search.replace("?","").split('&').forEach((s)=>{if(s.startsWith("v=")){video_id=s.replace("v=","")};});
             ytC.hidden = (video_id == null);
             if (video_id == null) return;
@@ -294,7 +294,6 @@ function load()
                 checkImg(url).then((img)=>{e.hidden=!(img.width>120 && img.height>90);});
             });
 
-            let Btns = document.querySelectorAll(".linkBtn");
             Btns.forEach((e)=>{e.href = "https://i.ytimg.com/vi/" + video_id + "/" + e.getAttribute("imgTag") + ".jpg";});
             checkImg("https://i.ytimg.com/vi/" + video_id + "/mq1.jpg").then((img)=>
             {
