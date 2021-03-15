@@ -3,13 +3,14 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            1.1.0
+// @version            1.2.0
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
 // @author             Anong0u0
 // @include            *//www.youtube.com/*
-// @grant              none
+// @grant              GM_setValue
+// @grant              GM_getValue
 // ==/UserScript==
 
 console.log("youtube Cover is loading");
@@ -66,7 +67,7 @@ function load()
         #ytCover {
             text-decoration: none;
             font-size: 2em;
-            font-weight: bolder;
+            font-weight: bold;
             font-family: Roboto, Arial, sans-serif;
             color: var(--yt-spec-text-primary);
         }
@@ -77,7 +78,7 @@ function load()
             padding: 0.5em 0;
             position: fixed;
             z-index: 114514;
-            max-height: 20em;
+            max-height: 40em;
             font-size: 10px
         }
 
@@ -89,6 +90,7 @@ function load()
             text-align: center;
             font-size: 1.5em;
             color: var(--yt-spec-text-primary);
+            background-color: var(--yt-spec-brand-background-primary);
             height: 2.5em;
             line-height: 2.5em;
         }
@@ -108,8 +110,16 @@ function load()
             transform: translate(-50%, -50%);
             z-index: 1919810;
             max-width: 100vw;
-            max-height: 65vh;
+            max-height: 60vh;
+            min-width: 40vw;
             border: 3px solid #FFF;
+        }
+
+        .list > button {
+            border: none;
+            padding: unset;
+            width: inherit;
+            cursor: pointer;
         }
 
     </style>
@@ -118,7 +128,7 @@ function load()
     <div>
         <div class="slide" id="ytCover"></div>
 
-        <div class="list" id="ytListHead" style="border-top: none; top: 4.8em; left: 19em; width: 9.6em" hidden>
+        <div class="list" id="ytListHead" style="border-top: none; top: 4.8em; left: 19em;" hidden>
 
             <div class="list-item slide" tag="maxres">1280x720+
                 <div class="list" style="border-left: none; width: 11.5em" hidden>
@@ -165,19 +175,35 @@ function load()
                 </div>
             </div>
 
+            <button class="list-item">Preview: <span id="previewColor" style="font-weight: bold;">On</span></button>
         </div>
     </div>`
 
     document.querySelector("#start").append(div);
     var preview = document.createElement("img");
-    preview.setAttribute("class", "preview");
+    preview.className = "preview";
+    preview.hidden = true;
     document.body.append(preview);
 
     var ytC = document.querySelector("#ytCover");
     var ytLH = document.querySelector("#ytListHead");
+    var previewBtn = document.querySelector(".list > button");
     var video_id;
 
-    ytC.innerText = document.querySelector("html").lang.indexOf("zh")!=-1?"封面":"Cover";
+    if (document.querySelector("html").lang.indexOf("zh")!=-1)
+    {
+        ytC.innerText = "封面";
+        if (document.querySelector("html").lang.indexOf("CN")!=-1)
+            {previewBtn.innerHTML = previewBtn.innerHTML.replace("Preview", "图片预览")}
+        else
+            {previewBtn.innerHTML = previewBtn.innerHTML.replace("Preview", "圖片預覽")}
+        ytLH.style.width = "10.4em";
+    }
+    else
+    {
+        ytC.innerText = "Cover";
+        ytLH.style.width = "10em";
+    }
 
     window.onresize = () => {ytLH.style.left = (getXY(ytC).X/10-1)+"em";}
 
@@ -187,7 +213,7 @@ function load()
         e.onmouseenter = () =>
         {
             list.style.top = (getXY(e).Y/10-0.5)+"em";
-            list.style.left = parseFloat(ytLH.style.left) + 9.7 + "em";
+            list.style.left = parseFloat(ytLH.style.left) + parseFloat(ytLH.style.width) + "em";
             list.hidden = false;
         };
         e.onmouseleave = () => {list.hidden = true;}
@@ -196,12 +222,34 @@ function load()
     {
         e.onmouseenter = () =>
         {
+            if(GM_getValue("previewOn")) return;
             preview.hidden = false;
-            preview.src = "https://i.ytimg.com/vi/" + video_id + "/" + e.getAttribute("imgTag") + ".jpg";
+            preview.src = e.href;
         };
         e.onmouseleave = () => {preview.hidden = true;}
         e.target="_blank";
     });
+    var previewColor = document.querySelector("#previewColor");
+    var previewChange = () =>
+    {
+        if (!GM_getValue("previewOn"))
+        {
+            previewColor.style.color = "green";
+            previewColor.innerText = "On";
+        }
+        else
+        {
+            previewColor.style.color = "red";
+            previewColor.innerText = "Off";
+        }
+    };
+    previewChange();
+    previewBtn.onclick = () =>
+    {
+        GM_setValue("previewOn", !GM_getValue("previewOn"));
+        previewChange();
+    };
+
 
     var hide;
     ytC.onmouseenter = () =>
