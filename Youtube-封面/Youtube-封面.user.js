@@ -3,7 +3,7 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            1.2.2
+// @version            1.2.3
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
@@ -11,6 +11,7 @@
 // @include            *//www.youtube.com/*
 // @grant              GM_setValue
 // @grant              GM_getValue
+// @noframes
 // ==/UserScript==
 
 console.log("youtube Cover is loading");
