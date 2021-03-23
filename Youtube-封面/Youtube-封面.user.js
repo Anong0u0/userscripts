@@ -3,7 +3,7 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            1.2.4
+// @version            1.2.5
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
@@ -103,7 +103,7 @@ function load()
             cursor: default
         }
 
-        img.preview {
+        img#preview {
             position: fixed;
             top: 50%;
             left: 50%;
@@ -175,13 +175,13 @@ function load()
                 </div>
             </div>
 
-            <button class="list-item">: <span id="previewColor" style="font-weight: bold;">On</span></button>
+            <button class="list-item">: <span id="previewSpan" style="font-weight: bold;">On</span></button>
         </div>
     </div>`
 
     document.querySelector("#start").append(div);
     var preview = document.createElement("img");
-    preview.className = "preview";
+    preview.id = "preview";
     preview.hidden = true;
     document.body.append(preview);
 
@@ -189,10 +189,10 @@ function load()
     var ytLH = document.querySelector("#ytListHead");
     var Btns = document.querySelectorAll(".linkBtn");
     var previewBtn = document.querySelector(".list > button");
-    var Lang = { cover: {"en":"Cover", "tc":"封面", "sc":"封面"},
-               preview: {"en":"Preview", "tc":"圖片預覽", "sc":"图片预览"},
-                    on: {"en":"On", "tc":"開", "sc":"开"},
-                   off: {"en":"Off", "tc":"關", "sc":"关"}};
+    var Lang = { cover: {en:"Cover", tc:"封面", sc:"封面"},
+               preview: {en:"Preview", tc:"圖片預覽", sc:"图片预览"},
+                    on: {en:"On", tc:"開", sc:"开"},
+                   off: {en:"Off", tc:"關", sc:"关"}};
     var usedLang;
 
     if (document.querySelector("html").lang.indexOf("zh")!=-1)
@@ -228,19 +228,19 @@ function load()
         e.onmouseleave = () => {preview.hidden = true;}
         e.target="_blank";
     });
-    var previewColor = document.querySelector("#previewColor");
+    var previewSpan = document.querySelector("#previewSpan");
 
     var previewBtnChange = () =>
     {
         if (GM_getValue("previewOn"))
         {
-            previewColor.style.color = "green";
-            previewColor.innerText = Lang.on[usedLang];
+            previewSpan.style.color = "green";
+            previewSpan.innerText = Lang.on[usedLang];
         }
         else
         {
-            previewColor.style.color = "red";
-            previewColor.innerText = Lang.off[usedLang];
+            previewSpan.style.color = "red";
+            previewSpan.innerText = Lang.off[usedLang];
         }
     };
     previewBtnChange();
@@ -287,21 +287,37 @@ function load()
             ytC.hidden = (video_id == null);
             if (video_id == null) return;
 
-            document.querySelectorAll(".list > .slide").forEach(async (e)=>
+            document.querySelectorAll(".list > .slide").forEach((e)=>
             {
-                if (e.getAttribute("tag")=="skip") return;
-                let url = "https://i.ytimg.com/vi/" + video_id + "/" + e.getAttribute("tag") + "default.jpg";
-                checkImg(url).then((img)=>{e.hidden=!(img.width>120 && img.height>90);});
+                console.log(e.getAttribute("tag"))
+                let tempBtns = e.querySelectorAll(".linkBtn");
+                if (e.getAttribute("tag")!="skip")
+                {
+                    checkImg("https://i.ytimg.com/vi/" + video_id + "/" + e.getAttribute("tag") + "default.jpg").then((img)=>
+                    {
+                        e.hidden=!(img.width>120 && img.height>90);
+                        if (img.width>120 && img.height>90)
+                        {
+                            checkImg("https://i.ytimg.com/vi/" + video_id + "/" + e.getAttribute("tag") + "1.jpg").then((img2)=>
+                            {
+                                if(img2.width<=120 && img2.height<=90)
+                                    {tempBtns.forEach((e2)=>{e2.hidden=(e2.getAttribute("imgTag").indexOf("default")==-1);});}
+                                else
+                                    {tempBtns.forEach((e2)=>{e2.hidden=false});}
+                            });
+                        }
+                    });
+                }
+                else
+                {
+                    checkImg("https://i.ytimg.com/vi/" + video_id + "/mq1.jpg").then((img)=>
+                    {
+                        tempBtns.forEach((e2)=>{if(e2.getAttribute("imgTag").indexOf("default")==-1) e2.hidden=(img.width<=120 && img.height<=90);});
+                    });
+                }
             });
 
             Btns.forEach((e)=>{e.href = "https://i.ytimg.com/vi/" + video_id + "/" + e.getAttribute("imgTag") + ".jpg";});
-            checkImg("https://i.ytimg.com/vi/" + video_id + "/mq1.jpg").then((img)=>
-            {
-                if(img.width<=120 && img.height<=90)
-                    {Btns.forEach((e)=>{e.hidden=(e.getAttribute("imgTag").indexOf("default")==-1);});}
-                else
-                    {Btns.forEach((e)=>{e.hidden=false});}
-            });
         }
     }).observe(document.body, {childList: true, subtree: true});
 
