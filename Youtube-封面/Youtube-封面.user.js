@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name               Youtube 封面
 // @name:en            Youtube Cover
-// @name:zh-CN         youtube 封面
+// @name:zh-CN         Youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            1.2.5
+// @version            1.2.6
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
@@ -289,7 +289,6 @@ function load()
 
             document.querySelectorAll(".list > .slide").forEach((e)=>
             {
-                console.log(e.getAttribute("tag"))
                 let tempBtns = e.querySelectorAll(".linkBtn");
                 if (e.getAttribute("tag")!="skip")
                 {
