@@ -1,17 +1,18 @@
 // ==UserScript==
-// @name               Youtube 封面
-// @name:en            Youtube Cover
+// @name               Youtube Cover
+// @name:zh-TW         Youtube 封面
 // @name:zh-CN         Youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            1.2.6
-// @description        獲取影片封面！
-// @description:en     Get the cover of youtube video！
+// @version            1.3.0
+// @description        Get the cover of youtube video！
+// @description:zh-TW  獲取影片封面！
 // @description:zh-CN  获取视频封面！
 // @author             Anong0u0
-// @include            *//www.youtube.com/*
+// @include            *//*.youtube.com/*
 // @grant              GM_setValue
 // @grant              GM_getValue
 // @noframes
+// @license            MIT License
 // ==/UserScript==
 
 console.log("youtube Cover is loading");
@@ -130,7 +131,7 @@ function load()
 
         <div class="list" id="ytListHead" style="border-top: none; top: 4.8em; left: 19em;" hidden>
 
-            <div class="list-item slide" tag="maxres">1280x720+
+            <div class="list-item slide">1280x720+
                 <div class="list" style="border-left: none; width: 11.5em" hidden>
                     <a class="linkBtn" imgTag="maxresdefault"><div class="list-item">maxresdefault</div></a>
                     <a class="linkBtn" imgTag="maxres1"><div class="list-item">maxres1</div></a>
@@ -139,7 +140,7 @@ function load()
                 </div>
             </div>
 
-            <div class="list-item slide" tag="sd">640x480
+            <div class="list-item slide">640x480
                 <div class="list" style="border-left: none; width: 8.5em" hidden>
                     <a class="linkBtn" imgTag="sddefault"><div class="list-item">sddefault</div></a>
                     <a class="linkBtn" imgTag="sd1"><div class="list-item">sd1</div></a>
@@ -148,7 +149,7 @@ function load()
                 </div>
             </div>
 
-            <div class="list-item slide" tag="hq">480x360
+            <div class="list-item slide">480x360
                 <div class="list" style="border-left: none; width: 8.5em" hidden>
                     <a class="linkBtn" imgTag="hqdefault"><div class="list-item">hqdefault</div></a>
                     <a class="linkBtn" imgTag="hq1"><div class="list-item">hq1</div></a>
@@ -157,7 +158,7 @@ function load()
                 </div>
             </div>
 
-            <div class="list-item slide" tag="mq">320x180
+            <div class="list-item slide">320x180
                 <div class="list" style="border-left: none; width: 8.5em" hidden>
                     <a class="linkBtn" imgTag="mqdefault"><div class="list-item">mqdefault</div></a>
                     <a class="linkBtn" imgTag="mq1"><div class="list-item">mq1</div></a>
@@ -166,7 +167,7 @@ function load()
                 </div>
             </div>
 
-            <div class="list-item slide" tag="skip">120x90
+            <div class="list-item slide">120x90
                 <div class="list" style="border-left: none; width: 6.5em" hidden>
                     <a class="linkBtn" imgTag="default"><div class="list-item">default</div></a>
                     <a class="linkBtn" imgTag="1"><div class="list-item">1</div></a>
@@ -287,33 +288,26 @@ function load()
             ytC.hidden = (video_id == null);
             if (video_id == null) return;
 
-            document.querySelectorAll(".list > .slide").forEach((e)=>
+            document.querySelectorAll(".list-item > .list").forEach((e)=>
             {
+                if (e.style.width=="6.5em") return;
                 let tempBtns = e.querySelectorAll(".linkBtn");
-                if (e.getAttribute("tag")!="skip")
+                e.parentNode.hidden = true;
+                tempBtns.forEach((forEachBtn)=>
                 {
-                    checkImg("https://i.ytimg.com/vi/" + video_id + "/" + e.getAttribute("tag") + "default.jpg").then((img)=>
+                    checkImg("https://i.ytimg.com/vi/" + video_id + "/" + forEachBtn.getAttribute("imgTag") + ".jpg").then((img)=>
                     {
-                        e.hidden=!(img.width>120 && img.height>90);
-                        if (img.width>120 && img.height>90)
-                        {
-                            checkImg("https://i.ytimg.com/vi/" + video_id + "/" + e.getAttribute("tag") + "1.jpg").then((img2)=>
-                            {
-                                if(img2.width<=120 && img2.height<=90)
-                                    {tempBtns.forEach((e2)=>{e2.hidden=(e2.getAttribute("imgTag").indexOf("default")==-1);});}
-                                else
-                                    {tempBtns.forEach((e2)=>{e2.hidden=false});}
-                            });
-                        }
+                        let notHide = (img.width>120 && img.height>90);
+                        forEachBtn.hidden = !notHide;
+                        if(notHide) e.parentNode.hidden = false;
                     });
-                }
-                else
-                {
-                    checkImg("https://i.ytimg.com/vi/" + video_id + "/mq1.jpg").then((img)=>
-                    {
-                        tempBtns.forEach((e2)=>{if(e2.getAttribute("imgTag").indexOf("default")==-1) e2.hidden=(img.width<=120 && img.height<=90);});
-                    });
-                }
+                });
+            });
+
+            checkImg("https://i.ytimg.com/vi/" + video_id + "/mq1.jpg").then((img)=>
+            {
+                document.querySelector("#ytListHead > div:nth-child(5)").querySelectorAll(".linkBtn").forEach((e)=>
+                {if(e.getAttribute("imgTag").indexOf("default")==-1) e.hidden=(img.width<=120 && img.height<=90);});
             });
 
             Btns.forEach((e)=>{e.href = "https://i.ytimg.com/vi/" + video_id + "/" + e.getAttribute("imgTag") + ".jpg";});
