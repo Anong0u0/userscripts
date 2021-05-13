@@ -1,11 +1,11 @@
 // ==UserScript==
-// @name               Youtube Cover
-// @name:zh-TW         Youtube 封面
+// @name               Youtube 封面
+// @name:en            Youtube Cover
 // @name:zh-CN         Youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            1.3.0
-// @description        Get the cover of youtube video！
-// @description:zh-TW  獲取影片封面！
+// @version            1.3.1
+// @description        獲取影片封面！
+// @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
 // @author             Anong0u0
 // @include            *//*.youtube.com/*
