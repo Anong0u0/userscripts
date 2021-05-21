@@ -3,12 +3,12 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         Youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            1.3.1
+// @version            1.3.2
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
 // @author             Anong0u0
-// @include            *//*.youtube.com/*
+// @include            *://*.youtube.com/*
 // @grant              GM_setValue
 // @grant              GM_getValue
 // @noframes
@@ -61,6 +61,7 @@ function checkImg(imgUrl)
 function load()
 {
     var div = document.createElement("div");
+    div.style.marginLeft = "3em";
     div.innerHTML =`
 
     <!-- css -->
@@ -205,7 +206,17 @@ function load()
     previewBtn.innerHTML = Lang.preview[usedLang] + previewBtn.innerHTML;
     ytLH.style.width = usedLang=="en"?"10em":"10.4em";
 
-    window.onresize = () => {ytLH.style.left = (getXY(ytC).X/10-1)+"em";}
+    window.onresize = () =>
+    {
+        ytLH.style.left = (getXY(ytC).X/10-1)+"em";
+        if(window.innerWidth<1350)
+        {
+            if(window.innerWidth>850)div.style.marginLeft = 3*((window.innerWidth-500)/850) + "em";
+            else div.style.marginLeft = "1em";
+        }
+        else
+        {div.style.marginLeft = "3em";}
+    }
 
     document.querySelectorAll(".list > .slide").forEach((e)=>
     {
