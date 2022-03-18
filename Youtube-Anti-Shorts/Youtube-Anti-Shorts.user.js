@@ -2,7 +2,7 @@
 // @name                Youtube Anti Shorts
 // @name:zh             Youtube Anti Shorts 反短片
 // @namespace           Anong0u0
-// @version             0.2
+// @version             0.2.1
 // @description         shorts is a shit, fuck you youtube
 // @description:zh      短片就是坨屎，去你的youtube
 // @author              Anong0u0
@@ -27,8 +27,6 @@ function delay(ms = 0){return new Promise((r)=>{setTimeout(r, ms)})}
 
 (async () =>
 {
-    if(Redirect_Shorts_URL && window.location.pathname.indexOf("/shorts/")!=-1) window.location.replace(window.location.href.replace("/shorts/","/watch?v="))
-
     let tryTimes = 1;
     while(true)
     {
@@ -45,6 +43,8 @@ function delay(ms = 0){return new Promise((r)=>{setTimeout(r, ms)})}
         {
             oldHref = window.location.href
 
+            if(Redirect_Shorts_URL && window.location.pathname.indexOf("/shorts/")!=-1) window.location.replace(window.location.href.replace("/shorts/","/watch?v="))
+
             tryTimes = 1;
             while(true)
             {
@@ -57,5 +57,4 @@ function delay(ms = 0){return new Promise((r)=>{setTimeout(r, ms)})}
         }
     }).observe(document.body, {childList: true, subtree: true});
 })();
-
 
