@@ -2,7 +2,7 @@
 // @name                Youtube Anti Shorts
 // @name:zh             Youtube Anti Shorts 反短片
 // @namespace           Anong0u0
-// @version             0.2.2
+// @version             0.2.3
 // @description         shorts is a shit, fuck you youtube
 // @description:zh      短片就是坨屎，去你的youtube
 // @author              Anong0u0
@@ -25,20 +25,27 @@ const Redirect_Shorts_URL = true;
 
 function delay(ms = 0){return new Promise((r)=>{setTimeout(r, ms)})}
 
-(async () =>
+function waitElementLoad(elementSelector, isSelectAll, tryTimes = 1, interval = 0)
 {
-    if(Remove_Shorts_Guide_Renderer)
+    function delay(ms){return new Promise((r)=>{setTimeout(r, ms)})}
+    return new Promise(async (resolve, reject)=>
     {
-        let tryTimes = 1;
+        let t = 1, result;
         while(true)
         {
-            if(document.querySelectorAll("ytd-guide-entry-renderer").length > 0) break;
-            if(++tryTimes>10) return;
-            await delay(300);
-        }
-        document.querySelectorAll("ytd-guide-entry-renderer").forEach((e)=>{if(e.innerText.toLowerCase()=="shorts") e.remove()})
-    }
+            if(isSelectAll) {if(result = document.querySelectorAll(elementSelector).length > 0) break;}
+            else {if(result = document.querySelector(elementSelector)) break;}
 
+            if(++t>tryTimes) {reject(); return;}
+            await delay(interval);
+        }
+        resolve(result);
+    })
+}
+
+
+(async () =>
+{
     var oldHref = null;
     new MutationObserver(async () => // onUrlChange
     {
@@ -48,18 +55,23 @@ function delay(ms = 0){return new Promise((r)=>{setTimeout(r, ms)})}
 
             if(Redirect_Shorts_URL && window.location.pathname.indexOf("/shorts/")!=-1) window.location.replace(window.location.href.replace("/shorts/","/watch?v="))
 
-            if(Replace_Shorts_URL)
-            {
-                let tryTimes = 1;
-                while(true)
-                {
-                    if(document.querySelectorAll("a.ytd-thumbnail").length > 0) break;
-                    if(++tryTimes>10) return;
-                    await delay(300);
-                }
-                document.querySelectorAll("a").forEach((e)=>{e.href = e.href.replace("/shorts/","/watch?v=")})
-            }
+            if(Replace_Shorts_URL) waitElementLoad("a.ytd-thumbnail", true, 10, 100).then(()=>{document.querySelectorAll("a").forEach((e)=>{e.href = e.href.replace("/shorts/","/watch?v=")})})
         }
     }).observe(document.body, {childList: true, subtree: true});
+
+    if(Remove_Shorts_Guide_Renderer)
+    {
+        let RSGR = ()=>
+        {
+            waitElementLoad("ytd-guide-entry-renderer > a[title=Shorts]", false, 10, 50).then((e)=>
+            {
+                e.remove();
+                document.querySelector("yt-icon-button#guide-button").removeEventListener("click", RSGR);
+            })
+        }
+        waitElementLoad("ytd-guide-entry-renderer > a[title=Shorts]", false, 10, 100)
+            .then((e)=>{e.remove()})
+            .catch(()=>{document.querySelector("yt-icon-button#guide-button").addEventListener("click", RSGR);})
+    }
 })();
 
