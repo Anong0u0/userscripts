@@ -18,7 +18,7 @@
 // If you don't like these feature, you can turn it off with replace true to false.
 // 如果你不喜歡這些功能，你可以把true改成false來關閉。
 
-const Remove_Shorts_Renderer = true;
+const Hide_Shorts_Renderer = true;
 const Hide_Shorts_Video = true;
 const Redirect_Shorts_URL = true;
 // ===================
@@ -26,7 +26,7 @@ const Redirect_Shorts_URL = true;
 
 Node.prototype.getParentElement = function(times = 0){return (times > 0) ? this.parentElement.getParentElement(times-1):this;}
 
-if(Remove_Shorts_Renderer)
+if(Hide_Shorts_Renderer)
 {
     const css = document.createElement("style");
     css.innerHTML = `
