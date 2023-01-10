@@ -3,12 +3,13 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         Youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            1.3.2
+// @version            1.3.3
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
 // @author             Anong0u0
-// @include            *://*.youtube.com/*
+// @match              *://*.youtube.com/*
+// @icon               https://www.google.com/s2/favicons?sz=64&domain=youtube.com
 // @grant              GM_setValue
 // @grant              GM_getValue
 // @noframes
