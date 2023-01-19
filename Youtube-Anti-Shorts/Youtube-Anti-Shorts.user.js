@@ -2,7 +2,7 @@
 // @name                Youtube Anti Shorts
 // @name:zh             Youtube Anti Shorts 反短片
 // @namespace           Anong0u0
-// @version             0.4.2
+// @version             0.4.3
 // @description         shorts is a shit, fuck you youtube
 // @description:zh      短片就是坨屎，去你的youtube
 // @author              Anong0u0
@@ -35,7 +35,7 @@ const waitElementLoad = (elementSelector, isSelectAll, tryTimes = 1, interval = 
             if(isSelectAll) {if((result = document.querySelectorAll(elementSelector)).length > 0) break;}
             else {if(result = document.querySelector(elementSelector)) break;}
 
-            if(tryTimes!==0 && ++t>tryTimes) {reject(new Error("Wait Timeout"));}
+            if(tryTimes>0 && ++t>tryTimes) {reject(new Error("Wait Timeout"));}
             await delay(interval);
         }
         resolve(result);
@@ -59,18 +59,19 @@ const f = (e)=>
     t.hidden=true;
 }
 
-const pageUpdateObserver = new MutationObserver(async () =>
+const pageUpdateObserver = new MutationObserver(() => // onPageUpdate
 {
-    if(!timeLock)
+    if(Hide_Shorts_Video && !timeLock)
     {
         timeLock = true;
         delay(200).then(()=>{timeLock = false;});
         document.querySelectorAll("a[href^='/shorts']").forEach(f);
     }
+
     if (oldHref == window.location.href) return;
     oldHref = window.location.href;
 
-    if(window.location.pathname.indexOf("/shorts/")!=-1) window.location.replace(window.location.href.replace("/shorts/","/watch?v="));
+    toggle.redirect();
 })
 
 const toggle =
@@ -96,14 +97,9 @@ const toggle =
         }
     },
 
-    redirect: async ()=>
+    redirect: ()=>
     {
-        if(Redirect_Shorts_URL)
-        {
-            if(window.location.pathname.indexOf("/shorts/")!=-1) window.location.replace(window.location.href.replace("/shorts/","/watch?v="));
-            pageUpdateObserver.observe(await waitElementLoad("yt-page-navigation-progress",false,0,100), {attributes: true});
-        }
-        else pageUpdateObserver.disconnect();
+        if(Redirect_Shorts_URL && window.location.pathname.indexOf("/shorts/")!=-1) window.location.replace(window.location.href.replace("/shorts/","/watch?v="));
     }
 }
 
@@ -138,4 +134,5 @@ toggle.redirect();
 toggle.renderer();
 toggle.video();
 setMenu();
+waitElementLoad("yt-page-navigation-progress",false,0,100).then((e)=>{pageUpdateObserver.observe(e, {attributes: true});})
 console.log("Anti Shorts loaded");
