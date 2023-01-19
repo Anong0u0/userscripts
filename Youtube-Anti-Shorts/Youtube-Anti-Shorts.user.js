@@ -2,7 +2,7 @@
 // @name                Youtube Anti Shorts
 // @name:zh             Youtube Anti Shorts 反短片
 // @namespace           Anong0u0
-// @version             0.4.1
+// @version             0.4.2
 // @description         shorts is a shit, fuck you youtube
 // @description:zh      短片就是坨屎，去你的youtube
 // @author              Anong0u0
@@ -52,13 +52,20 @@ ytd-rich-shelf-renderer[is-shorts],
 a.yt-simple-endpoint.style-scope.ytd-guide-entry-renderer[title='Shorts']
 {display:none !important}`;
 
+const f = (e)=>
+{
+    let t = e.getParentElement(3);
+    videos.push(t);
+    t.hidden=true;
+}
+
 const pageUpdateObserver = new MutationObserver(async () =>
 {
     if(!timeLock)
     {
         timeLock = true;
         delay(200).then(()=>{timeLock = false;});
-        videos.forEach((e)=>{e.hidden=true;})
+        document.querySelectorAll("a[href^='/shorts']").forEach(f);
     }
     if (oldHref == window.location.href) return;
     oldHref = window.location.href;
@@ -78,13 +85,6 @@ const toggle =
     {
         if(Hide_Shorts_Video)
         {
-            videos = [];
-            const f = (e)=>
-            {
-                let t = e.getParentElement(3);
-                videos.push(t);
-                t.hidden=true;
-            }
             document.querySelectorAll("a[href^='/shorts']").forEach(f);
             document.arrive("a[href^='/shorts']", f);
         }
@@ -92,6 +92,7 @@ const toggle =
         {
             document.unbindArrive("a[href^='/shorts']");
             videos.forEach((e)=>{e.hidden=false;})
+            videos = [];
         }
     },
 
