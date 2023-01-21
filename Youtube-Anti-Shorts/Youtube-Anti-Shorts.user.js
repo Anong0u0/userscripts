@@ -2,7 +2,7 @@
 // @name                Youtube Anti Shorts
 // @name:zh             Youtube Anti Shorts 反短片
 // @namespace           Anong0u0
-// @version             0.4.4
+// @version             0.4.5
 // @description         shorts is a shit, fuck you youtube
 // @description:zh      短片就是坨屎，去你的youtube
 // @author              Anong0u0
@@ -21,7 +21,7 @@ let Hide_Shorts_Renderer = GM_getValue("Hide_Shorts_Renderer", true);
 let Hide_Shorts_Video = GM_getValue("Hide_Shorts_Video", true);
 let Redirect_Shorts_URL = GM_getValue("Redirect_Shorts_URL", true);
 
-Node.prototype.getParentElement = function(times = 0){return (times > 0) ? this.parentElement.getParentElement(times-1):this;}
+Node.prototype.getParentElement = function(times = 0){let e=this;for(let i=0;i<times;i++)e=e.parentElement;return e;}
 
 const delay = (ms = 0) => {return new Promise((r)=>{setTimeout(r, ms)})}
 
