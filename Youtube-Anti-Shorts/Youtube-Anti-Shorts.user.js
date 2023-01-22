@@ -12,6 +12,7 @@
 // @grant               GM_getValue
 // @grant               GM_registerMenuCommand
 // @grant               GM_unregisterMenuCommand
+// @run-at              document-start
 // @require             https://cdn.jsdelivr.net/npm/arrive@2.4.1/minified/arrive.min.js
 // @license             MIT
 // ==/UserScript==
