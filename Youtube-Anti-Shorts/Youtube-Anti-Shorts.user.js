@@ -2,7 +2,7 @@
 // @name                Youtube Anti Shorts
 // @name:zh             Youtube Anti Shorts 反短片
 // @namespace           Anong0u0
-// @version             0.4.5
+// @version             0.5
 // @description         shorts is a shit, fuck you youtube
 // @description:zh      短片就是坨屎，去你的youtube
 // @author              Anong0u0
@@ -35,31 +35,39 @@ const waitElementLoad = (elementSelector, isSelectAll, tryTimes = 1, interval = 
             if(isSelectAll) {if((result = document.querySelectorAll(elementSelector)).length > 0) break;}
             else {if(result = document.querySelector(elementSelector)) break;}
 
-            if(tryTimes>0 && ++t>tryTimes) {reject(new Error("Wait Timeout"));}
+            if(tryTimes>0 && ++t>tryTimes) {reject(new Error("Wait Timeout"));return;}
             await delay(interval);
         }
         resolve(result);
     })
 }
 
+const CSS4_has_Support = (()=>{try{document.querySelector(":has(body)");return true;}catch{return false;}})();
+
 let videos = [], menuID = [], oldHref = null, timeLock = false;
 
-const css = document.createElement("style");
-css.innerHTML = `
+const css =
+{
+    hideRenderer: document.createElement("style"),
+    hideVideo: document.createElement("style"),
+}
+css.hideRenderer.innerHTML = `
 ytd-reel-shelf-renderer.style-scope.ytd-item-section-renderer,
 ytd-mini-guide-entry-renderer[aria-label='Shorts'],
 ytd-rich-shelf-renderer[is-shorts],
 a.yt-simple-endpoint.style-scope.ytd-guide-entry-renderer[title='Shorts']
 {display:none !important}`;
+css.hideVideo.innerHTML = `ytd-grid-video-renderer:has(a[href^='/shorts']) {display:none !important}`;
+// ":has" selector is simple and efficient, but only work on default video renderer (has bug on other part)
 
 const f = (e)=>
 {
-    let t = e.getParentElement(3);
+    let t = e.getParentElement(3);// "getParentElement" can be instead by "closest" (at least 15% slower)
     videos.push(t);
     t.hidden=true;
 }
 
-const pageUpdateObserver = new MutationObserver(() => // onPageUpdate
+const onPageUpdate = () =>
 {
     if(Hide_Shorts_Video && !timeLock)
     {
@@ -74,14 +82,14 @@ const pageUpdateObserver = new MutationObserver(() => // onPageUpdate
     oldHref = window.location.href;
 
     toggle.redirect();
-})
+}
 
 const toggle =
 {
     renderer: ()=>
     {
-        if(Hide_Shorts_Renderer) document.documentElement.append(css);
-        else css.remove();
+        if(Hide_Shorts_Renderer) document.documentElement.append(css.hideRenderer);
+        else css.hideRenderer.remove();
     },
 
     video: ()=>
@@ -90,12 +98,14 @@ const toggle =
         {
             document.querySelectorAll("a[href^='/shorts']").forEach(f);
             document.arrive("a[href^='/shorts']", f);
+            if(CSS4_has_Support) document.documentElement.append(css.hideVideo);
         }
         else
         {
             document.unbindArrive("a[href^='/shorts']");
             videos.forEach((e)=>{e.hidden=false;})
             videos = [];
+            if(CSS4_has_Support) css.hideVideo.remove();
         }
     },
 
@@ -136,5 +146,16 @@ toggle.redirect();
 toggle.renderer();
 toggle.video();
 setMenu();
-waitElementLoad("yt-page-navigation-progress",false,0,100).then((e)=>{pageUpdateObserver.observe(e, {attributes: true});})
+
+// "progress-bar" update can be instead by "yt-page-data-fetched" or "yt-navigate-finish" event (at least 10% slower)
+// lazy load progress-bar with 10 sec, then use alternate method
+waitElementLoad("yt-page-navigation-progress",false,40,250)
+    .then((e)=>{new MutationObserver(onPageUpdate).observe(e, {attributes: true});})
+    .catch(()=>
+    {
+        onPageUpdate();
+        document.addEventListener("yt-page-data-fetched", onPageUpdate)
+        document.addEventListener("yt-navigate-finish", onPageUpdate);
+    })
+
 console.log("Anti Shorts loaded");
