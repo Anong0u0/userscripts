@@ -58,7 +58,7 @@ ytd-mini-guide-entry-renderer[aria-label='Shorts'],
 ytd-rich-shelf-renderer[is-shorts],
 a.yt-simple-endpoint.style-scope.ytd-guide-entry-renderer[title='Shorts']
 {display:none !important}`;
-css.hideVideo.innerHTML = `ytd-grid-video-renderer,ytd-shelf-renderer:has(a[href^='/shorts']) {display:none !important}`;
+css.hideVideo.innerHTML = `ytd-grid-video-renderer:has(a[href^='/shorts']),ytd-shelf-renderer:has(a[href^='/shorts']):not(*:first-child) {display:none !important}`;
 // ":has" selector is simple and efficient, but only work on default video renderer (has bug on other part)
 
 const f = (e)=>
