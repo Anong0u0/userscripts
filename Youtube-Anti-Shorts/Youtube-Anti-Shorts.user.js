@@ -61,7 +61,7 @@ a.yt-simple-endpoint.style-scope.ytd-guide-entry-renderer[title='Shorts']
 css.hideVideo.innerHTML = `
 ytd-video-renderer:has(a[href^='/shorts']),
 ytd-grid-video-renderer:has(a[href^='/shorts']),
-ytd-shelf-renderer:has(a[href^='/shorts']):not(:first-child),
+ytd-search ytd-shelf-renderer:has(a[href^='/shorts']),
 ytd-browse ytd-item-section-renderer:has(#spinner-container):has(ytd-shelf-renderer):has(ytd-video-renderer):has(a[href^='/shorts'])
 {display:none !important}`;
 // ":has" selector is simple and efficient, but only work on default video renderer (has bug on other part)
