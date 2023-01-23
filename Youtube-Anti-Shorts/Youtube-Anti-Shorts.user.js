@@ -2,7 +2,7 @@
 // @name                Youtube Anti Shorts
 // @name:zh             Youtube Anti Shorts 反短片
 // @namespace           Anong0u0
-// @version             0.5.1
+// @version             0.5.2
 // @description         shorts is a shit, fuck you youtube
 // @description:zh      短片就是坨屎，去你的youtube
 // @author              Anong0u0
@@ -58,7 +58,7 @@ ytd-mini-guide-entry-renderer[aria-label='Shorts'],
 ytd-rich-shelf-renderer[is-shorts],
 a.yt-simple-endpoint.style-scope.ytd-guide-entry-renderer[title='Shorts']
 {display:none !important}`;
-css.hideVideo.innerHTML = `ytd-grid-video-renderer:has(a[href^='/shorts']) {display:none !important}`;
+css.hideVideo.innerHTML = `ytd-grid-video-renderer,ytd-shelf-renderer:has(a[href^='/shorts']) {display:none !important}`;
 // ":has" selector is simple and efficient, but only work on default video renderer (has bug on other part)
 
 const f = (e)=>
