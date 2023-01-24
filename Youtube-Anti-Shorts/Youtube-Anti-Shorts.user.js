@@ -2,7 +2,7 @@
 // @name                Youtube Anti Shorts
 // @name:zh             Youtube Anti Shorts 反短片
 // @namespace           Anong0u0
-// @version             0.5.3
+// @version             0.5.4
 // @description         shorts is a shit, fuck you youtube
 // @description:zh      短片就是坨屎，去你的youtube
 // @author              Anong0u0
@@ -62,7 +62,7 @@ css.hideVideo.innerHTML = `
 ytd-video-renderer:has(a[href^='/shorts']),
 ytd-grid-video-renderer:has(a[href^='/shorts']),
 ytd-search ytd-shelf-renderer:has(a[href^='/shorts']),
-ytd-browse ytd-item-section-renderer:has(#spinner-container):has(ytd-shelf-renderer):has(ytd-video-renderer):has(a[href^='/shorts'])
+ytd-browse ytd-item-section-renderer:has(yt-img-shadow#avatar):has(div#title-text):has(ytd-video-renderer):has(a[href^='/shorts'])
 {display:none !important}`;
 // ":has" selector is simple and efficient, but only work on default video renderer (has bug on other part)
 
