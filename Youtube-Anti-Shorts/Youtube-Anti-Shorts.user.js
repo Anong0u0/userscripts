@@ -2,7 +2,7 @@
 // @name                Youtube Anti Shorts
 // @name:zh             Youtube Anti Shorts 反短片
 // @namespace           Anong0u0
-// @version             0.5.6
+// @version             0.6
 // @description         shorts is a shit, fuck you youtube
 // @description:zh      短片就是坨屎，去你的youtube
 // @author              Anong0u0
@@ -13,7 +13,6 @@
 // @grant               GM_registerMenuCommand
 // @grant               GM_unregisterMenuCommand
 // @run-at              document-start
-// @require             https://cdn.jsdelivr.net/npm/arrive@2.4.1/minified/arrive.min.js
 // @license             MIT
 // ==/UserScript==
 
@@ -23,6 +22,8 @@ let Hide_Shorts_Video = GM_getValue("Hide_Shorts_Video", true);
 let Redirect_Shorts_URL = GM_getValue("Redirect_Shorts_URL", true);
 
 Node.prototype.getParentElement = function(times = 0){let e=this;for(let i=0;i<times;i++)e=e.parentElement;return e;}
+NodeList.prototype.filter = Array.prototype.filter
+NodeList.prototype.slice = Array.prototype.slice
 
 const delay = (ms = 0) => {return new Promise((r)=>{setTimeout(r, ms)})}
 
@@ -43,9 +44,59 @@ const waitElementLoad = (elementSelector, isSelectAll, tryTimes = 1, interval = 
     })
 }
 
-const CSS4_has_Support = (()=>{try{document.querySelector(":has(body)");return true;}catch{return false;}})();
+const fillRow = () =>
+{
+    if(window.location.pathname!="/feed/subscriptions") return;
+    console.log("[Anti Shorts] fill row count")
+    let row = document.querySelector("ytd-rich-grid-renderer > div#contents.ytd-rich-grid-renderer > ytd-rich-grid-row")
+    const rowCount = getComputedStyle(row).getPropertyValue("--ytd-rich-grid-items-per-row")
+    while(row.nextElementSibling?.tagName=="YTD-RICH-GRID-ROW")
+    {
+        const showedItem = row.querySelectorAll("ytd-rich-item-renderer").filter((e)=>getComputedStyle(e).display!="none")
+        let need = rowCount-showedItem.length
+        let nextRow = row
+        while(need>0 && nextRow.nextElementSibling!=null)
+        {
+            nextRow = nextRow.nextElementSibling
+            const rowContent = row.querySelector("div#contents.ytd-rich-grid-row")
+            for (const e of nextRow.querySelectorAll("ytd-rich-item-renderer"))
+            {
+                if (need == 0) break;
+                if (getComputedStyle(e).display != "none")
+                {
+                    rowContent.appendChild(e);
+                    need--;
+                }
+            }
+        }
+        row = row.nextElementSibling
+    }
+}
 
-let videos = [], menuID = [], oldHref = null, timeLock = false;
+const unfillRow = () =>
+{
+    if(window.location.pathname!="/feed/subscriptions") return;
+    console.log("[Anti Shorts] unfill row count")
+    let row = document.querySelector("ytd-rich-grid-renderer > div#contents.ytd-rich-grid-renderer > ytd-rich-grid-row")
+    const rowCount = getComputedStyle(row).getPropertyValue("--ytd-rich-grid-items-per-row")
+    while(row.nextElementSibling?.tagName=="YTD-RICH-GRID-ROW")
+    {
+        const rowContent = row.nextElementSibling.querySelector("div#contents.ytd-rich-grid-row")
+        row.querySelectorAll("ytd-rich-item-renderer").slice(rowCount).forEach((e)=>
+        {
+            rowContent.appendChild(e)
+        })
+        row = row.nextElementSibling
+    }
+}
+
+if((()=>{try{document.querySelector(":has(body)");return false;}catch{return true;}})())
+    alert(`[Anti Shorts] Warning:
+Your browser Does Not Support CSS4 selector (:has).
+Please update or change your browser.
+For Firefox users, please to go to "about:config" and enable "layout.css.has-selector.enabled" setting.`)
+
+let menuID = [], oldHref = null, lockID = null;
 
 const css =
 {
@@ -59,21 +110,16 @@ ytd-rich-shelf-renderer[is-shorts],
 a.yt-simple-endpoint.style-scope.ytd-guide-entry-renderer[title='Shorts']
 {display:none !important}`;
 css.hideVideo.innerHTML = `
+[is-short],
+[is-shorts-grid] ytd-continuation-item-renderer,
 ytd-video-renderer:has(a[href^='/shorts']),
-ytd-rich-item-renderer:has(a[href^='/shorts']),
+ytd-browse[page-subtype='subscriptions'] ytd-rich-item-renderer:has(a[href^='/shorts']),
 ytd-grid-video-renderer:has(a[href^='/shorts']),
 ytd-compact-video-renderer:has(a[href^='/shorts']),
 ytd-search ytd-shelf-renderer:has(a[href^='/shorts']),
 ytd-browse ytd-item-section-renderer:has(yt-img-shadow#avatar):has(div#title-text):has(ytd-video-renderer):has(a[href^='/shorts'])
 {display:none !important}`;
-// ":has" selector is simple and efficient, but only work on default video renderer (has bug on other part)
-
-const f = (e)=>
-{
-    let t = e.getParentElement(3);// "getParentElement" can be instead by "closest" (at least 15% slower)
-    videos.push(t);
-    t.hidden=true;
-}
+// ":has" selector is simple and "efficient", Use it instead of javascript DOM manipulation
 
 const onPageUpdate = () =>
 {
@@ -81,15 +127,6 @@ const onPageUpdate = () =>
     {
         oldHref = window.location.href;
         toggle.redirect();
-    }
-
-    if(Hide_Shorts_Video && !timeLock)
-    {
-        timeLock = true;
-        delay(200).then(()=>{timeLock = false;});
-        videos.forEach((e)=>{e.hidden=false;})
-        videos = [];
-        document.querySelectorAll("a[href^='/shorts']").forEach(f);
     }
 }
 
@@ -101,26 +138,26 @@ const toggle =
         else css.hideRenderer.remove();
     },
 
-    video: ()=>
+    video: async ()=>
     {
         if(Hide_Shorts_Video)
         {
-            document.querySelectorAll("a[href^='/shorts']").forEach(f);
-            document.arrive("a[href^='/shorts']", f);
-            if(CSS4_has_Support) document.documentElement.append(css.hideVideo);
+            document.documentElement.append(css.hideVideo);
+            fillRow();
         }
         else
         {
-            document.unbindArrive("a[href^='/shorts']");
-            videos.forEach((e)=>{e.hidden=false;})
-            videos = [];
-            if(CSS4_has_Support) css.hideVideo.remove();
+            css.hideVideo.remove();
+            unfillRow()
         }
     },
 
     redirect: ()=>
     {
-        if(Redirect_Shorts_URL && window.location.pathname.indexOf("/shorts/")!=-1) window.location.replace(window.location.href.replace("/shorts/","/watch?v="));
+        if(Redirect_Shorts_URL)
+        {
+            if(window.location.pathname.indexOf("/shorts/")!=-1) window.location.replace(window.location.href.replace("/shorts/","/watch?v="));
+        }
     }
 }
 
@@ -156,6 +193,12 @@ toggle.renderer();
 toggle.video();
 setMenu();
 
+document.addEventListener("yt-rendererstamper-finished", ()=>
+{
+    if (lockID!=null) clearTimeout(lockID)
+    lockID = setTimeout(() => {fillRow()}, 100);
+})
+
 // "progress-bar" update can be instead by "yt-page-data-fetched" or "yt-navigate-finish" event (at least 10% slower)
 // lazy load progress-bar with 10 sec, then use alternate method
 waitElementLoad("yt-page-navigation-progress",false,40,250)
@@ -167,4 +210,4 @@ waitElementLoad("yt-page-navigation-progress",false,40,250)
         document.addEventListener("yt-navigate-finish", onPageUpdate);
     })
 
-console.log("Anti Shorts loaded");
+console.log("[Anti Shorts] loaded");
