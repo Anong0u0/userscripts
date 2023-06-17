@@ -2,7 +2,7 @@
 // @name                Youtube Anti Shorts
 // @name:zh             Youtube Anti Shorts 反短片
 // @namespace           Anong0u0
-// @version             0.6
+// @version             0.6.1
 // @description         shorts is a shit, fuck you youtube
 // @description:zh      短片就是坨屎，去你的youtube
 // @author              Anong0u0
@@ -140,13 +140,20 @@ const toggle =
 
     video: async ()=>
     {
+        const debounce = ()=>
+        {
+            if (lockID!=null) clearTimeout(lockID)
+            lockID = setTimeout(() => {fillRow()}, 20);
+        }
         if(Hide_Shorts_Video)
         {
+            document.addEventListener("yt-rendererstamper-finished", debounce)
             document.documentElement.append(css.hideVideo);
             fillRow();
         }
         else
         {
+            document.removeEventListener("yt-rendererstamper-finished", debounce)
             css.hideVideo.remove();
             unfillRow()
         }
@@ -192,12 +199,6 @@ toggle.redirect();
 toggle.renderer();
 toggle.video();
 setMenu();
-
-document.addEventListener("yt-rendererstamper-finished", ()=>
-{
-    if (lockID!=null) clearTimeout(lockID)
-    lockID = setTimeout(() => {fillRow()}, 100);
-})
 
 // "progress-bar" update can be instead by "yt-page-data-fetched" or "yt-navigate-finish" event (at least 10% slower)
 // lazy load progress-bar with 10 sec, then use alternate method
