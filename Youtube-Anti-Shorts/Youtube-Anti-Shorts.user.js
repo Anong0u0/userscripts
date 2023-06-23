@@ -2,7 +2,7 @@
 // @name                Youtube Anti Shorts
 // @name:zh             Youtube Anti Shorts 反短片
 // @namespace           Anong0u0
-// @version             0.6.1
+// @version             0.6.2
 // @description         shorts is a shit, fuck you youtube
 // @description:zh      短片就是坨屎，去你的youtube
 // @author              Anong0u0
@@ -16,6 +16,7 @@
 // @license             MIT
 // ==/UserScript==
 
+console.log("[Anti Shorts] load start");
 
 let Hide_Shorts_Renderer = GM_getValue("Hide_Shorts_Renderer", true);
 let Hide_Shorts_Video = GM_getValue("Hide_Shorts_Video", true);
@@ -37,7 +38,7 @@ const waitElementLoad = (elementSelector, isSelectAll, tryTimes = 1, interval = 
             if(isSelectAll) {if((result = document.querySelectorAll(elementSelector)).length > 0) break;}
             else {if(result = document.querySelector(elementSelector)) break;}
 
-            if(tryTimes>0 && ++t>tryTimes) {reject(new Error("Wait Timeout"));return;}
+            if(tryTimes>0 && ++t>tryTimes) {return reject(new Error("Wait Timeout"))}
             await delay(interval);
         }
         resolve(result);
@@ -90,11 +91,19 @@ const unfillRow = () =>
     }
 }
 
+const debounce = ()=>
+{
+    clearTimeout(lockID)
+    lockID = setTimeout(() => {fillRow()}, 50);
+}
+
 if((()=>{try{document.querySelector(":has(body)");return false;}catch{return true;}})())
+{
     alert(`[Anti Shorts] Warning:
 Your browser Does Not Support CSS4 selector (:has).
 Please update or change your browser.
 For Firefox users, please to go to "about:config" and enable "layout.css.has-selector.enabled" setting.`)
+}
 
 let menuID = [], oldHref = null, lockID = null;
 
@@ -123,6 +132,7 @@ ytd-browse ytd-item-section-renderer:has(yt-img-shadow#avatar):has(div#title-tex
 
 const onPageUpdate = () =>
 {
+    console.log("[Anti Shorts] page updated");
     if (oldHref != window.location.href)
     {
         oldHref = window.location.href;
@@ -140,11 +150,6 @@ const toggle =
 
     video: async ()=>
     {
-        const debounce = ()=>
-        {
-            if (lockID!=null) clearTimeout(lockID)
-            lockID = setTimeout(() => {fillRow()}, 20);
-        }
         if(Hide_Shorts_Video)
         {
             document.addEventListener("yt-rendererstamper-finished", debounce)
@@ -163,7 +168,8 @@ const toggle =
     {
         if(Redirect_Shorts_URL)
         {
-            if(window.location.pathname.indexOf("/shorts/")!=-1) window.location.replace(window.location.href.replace("/shorts/","/watch?v="));
+            if(window.location.pathname.indexOf("/shorts/")!=-1)
+            {console.log("[Anti Shorts] redirected");window.location.replace(window.location.href.replace("/shorts/","/watch?v="));}
         }
     }
 }
@@ -194,6 +200,8 @@ const setMenu = ()=>
         setMenu();
     }))
 }
+
+console.log("[Anti Shorts] try to call function");
 
 toggle.redirect();
 toggle.renderer();
