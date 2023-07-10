@@ -2,7 +2,7 @@
 // @name                Youtube Anti Shorts
 // @name:zh             Youtube Anti Shorts 反短片
 // @namespace           Anong0u0
-// @version             0.6.2
+// @version             0.6.3
 // @description         shorts is a shit, fuck you youtube
 // @description:zh      短片就是坨屎，去你的youtube
 // @author              Anong0u0
@@ -49,7 +49,7 @@ const fillRow = () =>
 {
     if(window.location.pathname!="/feed/subscriptions") return;
     console.log("[Anti Shorts] fill row count")
-    let row = document.querySelector("ytd-rich-grid-renderer > div#contents.ytd-rich-grid-renderer > ytd-rich-grid-row")
+    let row = document.querySelector("ytd-browse[page-subtype='subscriptions'] ytd-rich-grid-renderer > div#contents.ytd-rich-grid-renderer > ytd-rich-grid-row")
     const rowCount = getComputedStyle(row).getPropertyValue("--ytd-rich-grid-items-per-row")
     while(row.nextElementSibling?.tagName=="YTD-RICH-GRID-ROW")
     {
@@ -78,7 +78,7 @@ const unfillRow = () =>
 {
     if(window.location.pathname!="/feed/subscriptions") return;
     console.log("[Anti Shorts] unfill row count")
-    let row = document.querySelector("ytd-rich-grid-renderer > div#contents.ytd-rich-grid-renderer > ytd-rich-grid-row")
+    let row = document.querySelector("ytd-browse[page-subtype='subscriptions'] ytd-rich-grid-renderer > div#contents.ytd-rich-grid-renderer > ytd-rich-grid-row")
     const rowCount = getComputedStyle(row).getPropertyValue("--ytd-rich-grid-items-per-row")
     while(row.nextElementSibling?.tagName=="YTD-RICH-GRID-ROW")
     {
