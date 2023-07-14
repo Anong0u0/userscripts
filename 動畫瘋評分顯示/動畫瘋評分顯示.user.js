@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         動畫瘋評分顯示
 // @namespace    Anong0u0
-// @version      0.1
+// @version      0.1.1
 // @description  簡單粗暴地為每個動畫封面添加評分顯示，並排序
 // @author       Anong0u0
 // @match        https://ani.gamer.com.tw/animeList.php*
@@ -47,10 +47,10 @@ const requests = (method, url, data = null, headers = {}) =>
     })
 }
 
-Node.prototype.prependChild = function(element) {return this.insertBefore(element, this.firstChild)}
 
 (async ()=>
 {
+    Node.prototype.prependChild = function(element) {return this.insertBefore(element, this.firstChild)}
     const lists = await waitElementLoad("div.theme-list-block", 0, 10, 200)
     for (const list of lists)
     {
