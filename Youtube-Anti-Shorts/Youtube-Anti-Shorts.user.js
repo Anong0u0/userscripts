@@ -2,7 +2,7 @@
 // @name                Youtube Anti Shorts
 // @name:zh             Youtube Anti Shorts 反短片
 // @namespace           Anong0u0
-// @version             0.6.3
+// @version             0.6.4
 // @description         shorts is a shit, fuck you youtube
 // @description:zh      短片就是坨屎，去你的youtube
 // @author              Anong0u0
@@ -208,15 +208,10 @@ toggle.renderer();
 toggle.video();
 setMenu();
 
-// "progress-bar" update can be instead by "yt-page-data-fetched" or "yt-navigate-finish" event (at least 10% slower)
-// lazy load progress-bar with 10 sec, then use alternate method
+
+document.addEventListener("yt-page-data-fetched", onPageUpdate)
+document.addEventListener("yt-navigate-finish", onPageUpdate);
 waitElementLoad("yt-page-navigation-progress",false,40,250)
     .then((e)=>{new MutationObserver(onPageUpdate).observe(e, {attributes: true});})
-    .catch(()=>
-    {
-        onPageUpdate();
-        document.addEventListener("yt-page-data-fetched", onPageUpdate)
-        document.addEventListener("yt-navigate-finish", onPageUpdate);
-    })
 
 console.log("[Anti Shorts] loaded");
