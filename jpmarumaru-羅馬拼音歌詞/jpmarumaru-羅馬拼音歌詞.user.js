@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name                jpmarumaru 羅馬拼音歌詞
 // @namespace           Anong0u0
-// @version             0.1
+// @version             0.1.1
 // @description         讓歌詞能以羅馬拼音形式出現
 // @author              Anong0u0
 // @match               *://www.jpmarumaru.com/*
@@ -62,7 +62,7 @@ new MutationObserver((e) =>
 
                 const ly = ele.getKanaLyrics()
                 let rmj = ly.toRomaji()
-                if(rmj.match(/[^\u0000-\u4000]/))
+                if(rmj.match(/[^\u0000-\u4000\uf000-\uffff]/))
                 {
                     const div = document.createElement("div")
                     div.innerHTML = json.LyricsYomi[json.Lyrics.indexOf(ly)]
