@@ -2,7 +2,7 @@
 // @name                Youtube Anti Shorts
 // @name:zh             Youtube Anti Shorts 反短片
 // @namespace           Anong0u0
-// @version             0.6.4
+// @version             0.6.5
 // @description         shorts is a shit, fuck you youtube
 // @description:zh      短片就是坨屎，去你的youtube
 // @author              Anong0u0
@@ -113,7 +113,7 @@ const css =
     hideVideo: document.createElement("style"),
 }
 css.hideRenderer.innerHTML = `
-ytd-reel-shelf-renderer.style-scope.ytd-item-section-renderer,
+ytd-reel-shelf-renderer.style-scope:is(.ytd-item-section-renderer,.ytd-structured-description-content-renderer),
 ytd-mini-guide-entry-renderer[aria-label='Shorts'],
 ytd-rich-shelf-renderer[is-shorts],
 a.yt-simple-endpoint.style-scope.ytd-guide-entry-renderer[title='Shorts']
@@ -132,7 +132,7 @@ ytd-browse ytd-item-section-renderer:has(yt-img-shadow#avatar):has(div#title-tex
 
 const onPageUpdate = () =>
 {
-    console.log("[Anti Shorts] page updated");
+    //console.log("[Anti Shorts] page updated");
     if (oldHref != window.location.href)
     {
         oldHref = window.location.href;
