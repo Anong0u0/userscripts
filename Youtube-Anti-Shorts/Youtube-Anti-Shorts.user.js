@@ -2,7 +2,7 @@
 // @name                Youtube Anti Shorts
 // @name:zh             Youtube Anti Shorts 反短片
 // @namespace           Anong0u0
-// @version             0.6.5
+// @version             0.7
 // @description         shorts is a shit, fuck you youtube
 // @description:zh      短片就是坨屎，去你的youtube
 // @author              Anong0u0
@@ -113,12 +113,21 @@ const css =
     hideVideo: document.createElement("style"),
 }
 css.hideRenderer.innerHTML = `
-ytd-reel-shelf-renderer.style-scope:is(.ytd-item-section-renderer,.ytd-structured-description-content-renderer),
+ytm-pivot-bar-item-renderer:has(.pivot-shorts),
+ytm-rich-section-renderer:has(a[href^='/shorts']),
+ytm-reel-shelf-renderer:has(a[href^='/shorts']),
+
++ytd-reel-shelf-renderer.style-scope:is(.ytd-item-section-renderer,.ytd-structured-description-content-renderer),
 ytd-mini-guide-entry-renderer[aria-label='Shorts'],
 ytd-rich-shelf-renderer[is-shorts],
 a.yt-simple-endpoint.style-scope.ytd-guide-entry-renderer[title='Shorts']
 {display:none !important}`;
 css.hideVideo.innerHTML = `
+.is-shorts,
+ytm-reel-item-renderer:has(a[href^='/shorts']),
+ytm-video-with-context-renderer:has(a[href^='/shorts']),
+ytm-compact-video-renderer:has(a[href^='/shorts']),
+
 [is-short],
 [is-shorts-grid] ytd-continuation-item-renderer,
 ytd-video-renderer:has(a[href^='/shorts']),
@@ -213,5 +222,6 @@ document.addEventListener("yt-page-data-fetched", onPageUpdate)
 document.addEventListener("yt-navigate-finish", onPageUpdate);
 waitElementLoad("yt-page-navigation-progress",false,40,250)
     .then((e)=>{new MutationObserver(onPageUpdate).observe(e, {attributes: true});})
+window.addEventListener("state-change", onPageUpdate);
 
 console.log("[Anti Shorts] loaded");
