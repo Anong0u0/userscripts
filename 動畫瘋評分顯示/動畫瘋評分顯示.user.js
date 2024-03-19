@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         動畫瘋評分顯示
 // @namespace    Anong0u0
-// @version      0.1.1
+// @version      0.2
 // @description  簡單粗暴地為每個動畫封面添加評分顯示，並排序
 // @author       Anong0u0
 // @match        https://ani.gamer.com.tw/animeList.php*
@@ -9,8 +9,6 @@
 // @match        https://ani.gamer.com.tw/*
 // @icon         https://i.imgur.com/2aijUa9.png
 // @grant        GM_xmlhttpRequest
-// @connect      api.gamer.com.tw
-// @connect      wall.gamer.com.tw
 // @license      MIT
 // ==/UserScript==
 
@@ -33,20 +31,59 @@ const waitElementLoad = (elementSelector, selectCount = 1, tryTimes = 1, interva
     })
 }
 
-const requests = (method, url, data = null, headers = {}) =>
-{
-    return new Promise(resolve =>
-    {
-        GM_xmlhttpRequest({
-          method: method,
-          url: url,
-          headers: headers,
-          data: data,
-          onload: resolve
-        });
-    })
-}
+let lastRequestTime = 0;
+const requests = (method, url, data = null, headers = {}) => {
+    return new Promise(async (resolve) => {
+        console.log(`Requesting ${url}`);
+        const timeSinceLastRequest = Date.now() - lastRequestTime;
+        if (timeSinceLastRequest < 400) {
+            console.log(`Delaying request by ${400 - timeSinceLastRequest}ms`);
+            await delay(400 - timeSinceLastRequest); // avoid 429
+        }
+        lastRequestTime = Date.now();
 
+        GM_xmlhttpRequest({
+            method: method,
+            url: url,
+            headers: headers,
+            data: data,
+            onload: resolve
+        });
+    });
+};
+
+const ls = localStorage,
+    cacheTime = 604800000; // 7 days
+let debounceID = 0;
+const ratinger = {
+    // ls["ratingCache"]["refID"] = [rating, imgID, cacheTimestamp]
+    cache: {},
+    updateCache: function(){this.cache = this.lsGet("ratingCache") || {}},
+    updateLS: function(){
+        clearTimeout(debounceID);
+        debounceID = setTimeout(()=>{this.lsSet("ratingCache", this.cache)}, 300);
+    },
+    get: async function(refID) {
+        if(refID in this.cache && Date.now() - this.cache[refID][2] < cacheTime) return this.cache[refID];
+        const res = (await requests("get", `https://ani.gamer.com.tw/animeRef.php?sn=${refID}`));
+        const rating = JSON.parse(`[${res.responseText.match(/(?<='#acg_review', )[^}]+}/)}]`);
+        const avgRating = ([1,2,3,4,5].reduce((adder, score)=>Number(adder) + rating[1][score]*score, 0) / rating[0]).toFixed(4);
+        const imgID = res.responseText.match(/(?<=https:\/\/p2\.bahamut\.com\.tw\/B\/ACG\/c\/\d{2}\/)0*([^\.]+)/)[1];
+        if(avgRating==Infinity)
+        {
+            const score = [1,2,3,4,5].reduce((adder, score)=>Number(adder) + rating[1][score]*score, 0),
+                total = [1,2,3,4,5].reduce((adder, score)=>Number(adder) + rating[1][score], 0),
+                avg = (score/total).toFixed(4);
+            this.cache[refID] = [avg, imgID, Date.now()-cacheTime+3600000];
+        }
+        else this.cache[refID] = [avgRating, imgID, Date.now()];
+        this.updateLS();
+        return this.cache[refID];
+    },
+    lsGet: function(key, jsonParse = true) {return jsonParse ? JSON.parse(ls.getItem(key) || "{}") : ls.getItem(key)},
+    lsSet: function(key, value, stringify = true) {ls.setItem(key, stringify?JSON.stringify(value):value)}
+};
+ratinger.updateCache();
 
 (async ()=>
 {
@@ -54,53 +91,76 @@ const requests = (method, url, data = null, headers = {}) =>
     const lists = await waitElementLoad("div.theme-list-block", 0, 10, 200)
     for (const list of lists)
     {
+        let count = 0
         const label = document.createElement("label")
         label.style="padding-left:1em;"
         label.innerHTML=`<input checked="true" type="checkbox" style="width:1.5em;height:1.5em;">依評分排序`
         list.parentElement.querySelector(".theme-title-block").firstElementChild.append(label)
-        const elements = [...list.querySelectorAll("a.theme-list-main[href^='animeRef.php?sn=']")]
-        const tip = document.createElement("span")
-        tip.style="padding-left:1em;"
-        let count = 0
-        tip.innerText = `讀取評分中(${count}/${elements.length})`
-        label.insertAdjacentElement("beforebegin", tip)
-        for (const element of elements)
-        {
-            const refID = element.href.match(/(?<=sn=)\d+/g);
-            const videoID = (await requests("head", `https://ani.gamer.com.tw/animeRef.php?sn=${refID}`)).finalUrl.match(/(?<=sn=)\d+/g);
-            const reviewID = JSON.parse((await requests("get", `https://wall.gamer.com.tw/app/v2/comment_detail.php?service=4&serviceId=${videoID}`)).responseText).to.id;
-            const avgRating = JSON.parse((await requests("get", `https://api.gamer.com.tw/acg/v1/reviews_list.php?sn=${reviewID}`)).responseText).data.rating.avg.toFixed(1);
-            //console.log(refID);
-            //console.log(videoID);
-            //console.log(reviewID);
-            //const name = element.querySelector(".theme-name")
-            //console.log(avgRating, name.innerText);
 
-            const ratingBlock = document.createElement("div")
-            ratingBlock.className = "anime-label-block"
-            ratingBlock.style = "top: 6px;bottom: unset;"
-            ratingBlock.innerHTML = `<span class="label-edition color-paid" style="background-color: var(--anime-primary-color);">${avgRating}</span>`
-            element.querySelector(".theme-img-block").append(ratingBlock)
-            element.rating = avgRating
-            element.videoID = videoID
-            element.refID = refID
-            tip.innerText = `讀取評分中(${++count}/${elements.length})`
+        const observer = new MutationObserver((m)=>{
+            if(m.some((e)=>[...e.addedNodes].some((e)=>e.nodeName!="A")))
+            {
+                // console.log("in update")
+                clearTimeout(debounceID)
+                debounceID = setTimeout(update, 500)
+            }
+        })
+
+        const update = async () => {
+            observer.disconnect()
+            // console.log("start update")
+            const elements = [...list.querySelectorAll("a.theme-list-main[href^='animeRef.php?sn=']")]
+            const tip = document.createElement("span")
+            tip.style="padding-left:1em;"
+            tip.innerText = `讀取評分中(${count}/${elements.length})`
+            label.insertAdjacentElement("beforebegin", tip)
+            for (const element of elements)
+            {
+                if(element.rating) continue;
+                const refID = element.href.match(/(?<=sn=)\d+/g);
+                const [avgRating, imgID] = (await ratinger.get(refID)).map((v)=>Number(v));
+
+                const ratingBlock = document.createElement("div")
+                ratingBlock.className = "anime-label-block"
+                ratingBlock.style = "top: 6px;bottom: unset;"
+                ratingBlock.innerHTML = `<span class="label-edition color-paid" style="background-color: var(--anime-primary-color);">${avgRating.toFixed(2)}</span>`
+                element.querySelector(".theme-img-block").append(ratingBlock)
+                element.rating = avgRating
+                element.order = count
+                tip.innerText = `讀取評分中(${++count}/${elements.length})`
+            }
+            tip.remove()
+            label.onclick = ()=>
+            {
+                if(label.firstElementChild.checked) elements.sort((a, b)=> a.rating-b.rating).forEach((e)=>{list.prependChild(e)})
+                else elements.sort((a, b)=> b.order-a.order).forEach((e)=>{list.prependChild(e)})
+            }
+            if(label.firstElementChild.checked) label.onclick()
+            observer.observe(list, {childList: true, subtree: true})
         }
-        tip.remove()
-        label.onclick = ()=>
-        {
-            if(label.firstElementChild.checked) elements.sort((a, b)=> a.rating-b.rating || a.videoID-b.videoID).forEach((e)=>{list.prependChild(e)})
-            else elements.sort((a, b)=> a.refID-b.refID).forEach((e)=>{list.prependChild(e)})
-        }
-        if(label.firstElementChild.checked) label.onclick()
-        
+        await update().then(()=>{observer.observe(list, {childList: true, subtree: true})})
     }
-    // TODO: homepage timeline anime
-    // TODO: homepage load more button
-    // TODO: cache rating in ls = [rating, refID, videoID, imgID]
-    // TODO: sort anime by rating (read all page)
-})()
 
+    document.querySelectorAll(`a.anime-card-block[href^="animeVideo.php?sn="]`).forEach(async (e)=>
+    { // homepage timeline anime
+        const refID = e.parentElement.parentElement.parentElement.getAttribute("data-animesn")
+        const avgRating = Number((await ratinger.get(refID))[0]);
+        const ratingBlock = document.createElement("div")
+        ratingBlock.className = "anime-label-block"
+        ratingBlock.innerHTML = `<span class="label-edition color-paid" style="background-color: var(--anime-primary-color);">${avgRating.toFixed(2)}</span>`;
+        if(e.querySelector(".anime-hours-block"))
+        {
+            ratingBlock.style = "position: absolute;bottom: -2px;right: -40px;"
+            e.querySelector(".anime-hours-block").append(ratingBlock)
+        }
+        else
+        {
+            ratingBlock.style = "position: absolute;top: 6px;left: -110px;"
+            e.querySelector(".anime-pic-block").append(ratingBlock)
+        }
+    });
+    // TODO: sort anime by rating (read all page)
+})();
 
 
 
