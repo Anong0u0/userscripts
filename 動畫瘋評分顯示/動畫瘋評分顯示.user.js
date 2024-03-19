@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         動畫瘋評分顯示
 // @namespace    Anong0u0
-// @version      0.2
+// @version      0.2.1
 // @description  簡單粗暴地為每個動畫封面添加評分顯示，並排序
 // @author       Anong0u0
 // @match        https://ani.gamer.com.tw/animeList.php*
@@ -36,9 +36,9 @@ const requests = (method, url, data = null, headers = {}) => {
     return new Promise(async (resolve) => {
         console.log(`Requesting ${url}`);
         const timeSinceLastRequest = Date.now() - lastRequestTime;
-        if (timeSinceLastRequest < 400) {
-            console.log(`Delaying request by ${400 - timeSinceLastRequest}ms`);
-            await delay(400 - timeSinceLastRequest); // avoid 429
+        if (timeSinceLastRequest < 500) {
+            console.log(`Delaying request by ${500 - timeSinceLastRequest}ms`);
+            await delay(500 - timeSinceLastRequest); // avoid 429
         }
         lastRequestTime = Date.now();
 
