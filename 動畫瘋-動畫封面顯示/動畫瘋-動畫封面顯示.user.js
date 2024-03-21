@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         動畫瘋-動畫封面顯示
 // @namespace    Anong0u0
-// @version      0.1.1
+// @version      0.1.2
 // @description  一個簡單的腳本，讓你可以欣賞巴哈為你精心挑選的封面
 // @author       Anong0u0
 // @match        https://ani.gamer.com.tw/animeVideo.php?*
@@ -10,10 +10,11 @@
 // @license      Beerware
 // ==/UserScript==
 
-const previewImgUrl = document.querySelector("video").poster;
+const video = document.querySelector("video");
+let previewImgUrl = video.poster;
 
 let lastClick = 0;
-document.querySelector("video").addEventListener("contextmenu", (e)=>
+video.addEventListener("contextmenu", (e)=>
 {
     if(Date.now()-lastClick < 400) open(previewImgUrl)
     lastClick = Date.now();
@@ -39,6 +40,13 @@ previewLink.addEventListener("mousemove", (e)=>
     previewImg.style.left = `${e.clientX+20}px`
     previewImg.style.top = `${e.clientY+30-Number(getComputedStyle(previewImg).height.slice(0,-2))}px`
 })
+
+new MutationObserver(()=>
+{
+    previewImgUrl = video.poster
+    previewImg.src = previewImgUrl
+    previewLink.href = previewImgUrl
+}).observe(video, {attributes:true})
 
 const css = document.createElement("style")
 css.innerHTML = `
