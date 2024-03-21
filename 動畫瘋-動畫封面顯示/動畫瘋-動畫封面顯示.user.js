@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         動畫瘋-動畫封面顯示
 // @namespace    Anong0u0
-// @version      0.1
+// @version      0.1.1
 // @description  一個簡單的腳本，讓你可以欣賞巴哈為你精心挑選的封面
 // @author       Anong0u0
 // @match        https://ani.gamer.com.tw/animeVideo.php?*
@@ -32,7 +32,6 @@ previewLink.innerText = "預覽封面"
 previewLink.id = "previewLink"
 document.querySelector(".anime_name > button").insertAdjacentElement("afterend", previewLink);
 
-previewLink.onclick = ()=>{open(previewImgUrl);}
 previewLink.onmouseenter = ()=>{previewImg.hidden = false;}
 previewLink.onmouseleave = ()=>{previewImg.hidden = true;}
 previewLink.addEventListener("mousemove", (e)=>
