@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         動畫瘋評分顯示
 // @namespace    Anong0u0
-// @version      0.2.1
+// @version      0.2.2
 // @description  簡單粗暴地為每個動畫封面添加評分顯示，並排序
 // @author       Anong0u0
 // @match        https://ani.gamer.com.tw/animeList.php*
@@ -34,11 +34,11 @@ const waitElementLoad = (elementSelector, selectCount = 1, tryTimes = 1, interva
 let lastRequestTime = 0;
 const requests = (method, url, data = null, headers = {}) => {
     return new Promise(async (resolve) => {
-        console.log(`Requesting ${url}`);
+        //console.log(`Requesting ${url}`);
         const timeSinceLastRequest = Date.now() - lastRequestTime;
-        if (timeSinceLastRequest < 500) {
-            console.log(`Delaying request by ${500 - timeSinceLastRequest}ms`);
-            await delay(500 - timeSinceLastRequest); // avoid 429
+        if (timeSinceLastRequest < 400) {
+            //console.log(`Delaying request by ${400 - timeSinceLastRequest}ms`);
+            await delay(400 - timeSinceLastRequest); // avoid 429
         }
         lastRequestTime = Date.now();
 
@@ -97,6 +97,7 @@ ratinger.updateCache();
         label.innerHTML=`<input checked="true" type="checkbox" style="width:1.5em;height:1.5em;">依評分排序`
         list.parentElement.querySelector(".theme-title-block").firstElementChild.append(label)
 
+        let debounceID = 0;
         const observer = new MutationObserver((m)=>{
             if(m.some((e)=>[...e.addedNodes].some((e)=>e.nodeName!="A")))
             {
@@ -141,7 +142,7 @@ ratinger.updateCache();
         await update().then(()=>{observer.observe(list, {childList: true, subtree: true})})
     }
 
-    document.querySelectorAll(`a.anime-card-block[href^="animeVideo.php?sn="]`).forEach(async (e)=>
+    for(const e of document.querySelectorAll(`a.anime-card-block[href^="animeVideo.php?sn="]`))
     { // homepage timeline anime
         const refID = e.parentElement.parentElement.parentElement.getAttribute("data-animesn")
         const avgRating = Number((await ratinger.get(refID))[0]);
@@ -155,10 +156,10 @@ ratinger.updateCache();
         }
         else
         {
-            ratingBlock.style = "position: absolute;top: 6px;left: -110px;"
+            ratingBlock.style = "position: absolute;top: 6px;left: 6px;width: auto;"
             e.querySelector(".anime-pic-block").append(ratingBlock)
         }
-    });
+    };
     // TODO: sort anime by rating (read all page)
 })();
 
