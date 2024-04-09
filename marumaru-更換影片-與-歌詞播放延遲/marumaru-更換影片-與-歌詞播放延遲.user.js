@@ -171,15 +171,19 @@ document.querySelector(":last-child > .dropdown").append(div)
 
 const delayInput = document.querySelector("#delayInput")
 
-;["minus", "plus"].forEach((np)=>{
-    ["x1", "x10"].forEach((multiple)=>{
+for(const np of ["minus", "plus"])
+{
+    const npNum = np=="plus" ? 1 : -1
+    for(const multiple of ["x1", "x10"])
+    {
+        const multipleNum = multiple=="x10" ? 1 : 0.1
         document.querySelector(`span.${np}.${multiple}`).onclick = () =>
         {
-            delayInput.value = (Number(delayInput.value) + (np=="plus"?1:-1) * (multiple=="x10"?1:0.1)).toFixed(1)
+            delayInput.value = (Number(delayInput.value) + npNum*multipleNum).toFixed(1)
             delayInput.onchange()
         }
-    })
-})
+    }
+}
 
 delayInput.onchange = () =>
 {
