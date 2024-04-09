@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           jpmarumaru 更改片源與播放延遲
 // @namespace      Anong0u0
-// @version        0.2
+// @version        0.2.1
 // @description    更換翻唱歌曲、更精確校時
 // @author         Anong0u0
 // @match          https://www.jpmarumaru.com/tw/*
@@ -36,7 +36,7 @@ const ytid = document.querySelector("#VideoID").textContent
 
 // ===== 更改片源 ======
 
-if (songID in id) waitElementLoad("iframe#divVideo", 1, 0, 50).then((vid)=>{vid.src = vid.src.replace(ytid, id[songID])})
+if (songID in id) waitElementLoad("iframe#divVideo", 1, 0, 10).then((vid)=>{vid.src = vid.src.replace(ytid, id[songID])})
 
 const inp = document.createElement("input")
 const btn = document.createElement("button")
