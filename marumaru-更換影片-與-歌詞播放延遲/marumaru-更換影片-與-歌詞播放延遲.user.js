@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           jpmarumaru 更改片源與播放延遲
 // @namespace      Anong0u0
-// @version        0.1
+// @version        0.2
 // @description    更換翻唱歌曲、更精確校時
 // @author         Anong0u0
 // @match          https://www.jpmarumaru.com/tw/*
@@ -86,7 +86,7 @@ head.onmouseenter = () =>
 head.onmouseleave = () =>
 {
     inp.style.width = "3em"
-    inp.value = id[songID] != ytid ? "已替換" : "未變更"
+    inp.value = id[songID] && id[songID] != ytid ? "已替換" : "未變更"
     btn.hidden = true
 }
 head.onmouseleave()
@@ -128,7 +128,7 @@ div.innerHTML = `
 	width: 60px;
 	line-height: 32px;
 	text-align: center;
-	font-family: 'helveticaneuecyrbold';
+	font-family: "helveticaneuecyrbold";
     padding: 0;
 }
 .delayInput input::-webkit-outer-spin-button,
@@ -138,7 +138,7 @@ div.innerHTML = `
 }
 .delayInput .s {display:inline}
 .delayInput .s::after {
-    content: 's';
+    content: "s";
     float: left;
     text-align: center;
     line-height: 37px;
@@ -185,13 +185,35 @@ for(const np of ["minus", "plus"])
     }
 }
 
+Number.prototype.getTimeSpan = function()
+{
+    const hours = String(Math.floor(this / 3600000)).padStart(2, '0');
+    const minutes = String(Math.floor((this % 3600000) / 60000)).padStart(2, '0');
+    const seconds = String(Math.floor((this % 60000) / 1000)).padStart(2, '0');
+    const ms = String((this % 1000)).padStart(3, '0');
+    return `${hours}:${minutes}:${seconds}:${ms}`;
+}
+const originStartTime = json.StartTime,
+      originEndTime = json.EndTime
+
 delayInput.onchange = () =>
 {
     let value = Number(delayInput.value)
     if (Number.isInteger(value)) {
         delayInput.value = String(value)
     }
-    unsafeWindow.LST = -value
+    if(value > 0)
+    {
+        json.StartTime = originStartTime.map((e)=>(new Date(`1970-1-1 ${e}+0`).getTime()+value*1000).getTimeSpan())
+        json.EndTime = originEndTime.map((e)=>(new Date(`1970-1-1 ${e}+0`).getTime()+value*1000).getTimeSpan())
+        unsafeWindow.LST = 0
+    }
+    else
+    {
+        json.StartTime = originStartTime
+        json.EndTime = originEndTime
+        unsafeWindow.LST = -value
+    }
     delayNum[songID] = value
     GM_setValue("delayNum", delayNum)
 }
