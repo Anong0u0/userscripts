@@ -3,7 +3,7 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         Youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            1.3.3
+// @version            1.4
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
@@ -16,29 +16,29 @@
 // @license            MIT License
 // ==/UserScript==
 
-console.log("youtube Cover is loading");
-(async () => // onStart
+
+const delay = (ms = 0) => {return new Promise((r)=>{setTimeout(r, ms)})}
+
+const waitElementLoad = (elementSelector, selectCount = 1, tryTimes = 1, interval = 0) =>
 {
-    let tryTimes = 0;
-    while(true)
+    return new Promise(async (resolve, reject)=>
     {
-        console.log("try load");
-        if(document.querySelector("#start")!=null)
+        let t = 1, result;
+        while(true)
         {
-            load();
-            return;
+            if(selectCount != 1) {if((result = document.querySelectorAll(elementSelector)).length >= selectCount) break;}
+            else {if(result = document.querySelector(elementSelector)) break;}
+
+            if(tryTimes>0 && ++t>tryTimes) return reject(new Error("Wait Timeout"));
+            await delay(interval);
         }
-        if(++tryTimes>10) return;
-        await delay(300);
-    }
-})();
+        resolve(result);
+    })
+}
 
-
-function delay(ms = 0){return new Promise((r)=>{setTimeout(r, ms)})}
-
-function getXY(element)
+Node.prototype.getXY = function ()
 {
-    let x = 0, y = 0;
+    let x = 0, y = 0, element = this;
     while (element)
     {
         x += element.offsetLeft - element.scrollLeft + element.clientLeft;
@@ -48,20 +48,17 @@ function getXY(element)
     return {X: x, Y: y}
 }
 
-function checkImg(imgUrl)
+const checkImg = async (url) =>
 {
-  return new Promise(function(resolve)
-  {
-      let img = new Image();
-      img.src = imgUrl;
-      img.onload = () => {resolve(img);}
-  })
+    return await fetch(url, { method: "HEAD" })
+                    .then(response => response.ok)
+                    .catch(() => false)
 }
 
 
-function load()
+const main = () =>
 {
-    var div = document.createElement("div");
+    const div = document.createElement("div");
     div.style.marginLeft = "3em";
     div.innerHTML =`
 
@@ -183,53 +180,49 @@ function load()
     </div>`
 
     document.querySelector("#start").append(div);
-    var preview = document.createElement("img");
-    preview.id = "preview";
-    preview.hidden = true;
-    document.body.append(preview);
 
-    var ytC = document.querySelector("#ytCover");
-    var ytLH = document.querySelector("#ytListHead");
-    var Btns = document.querySelectorAll(".linkBtn");
-    var previewBtn = document.querySelector(".list > button");
-    var Lang = { cover: {en:"Cover", tc:"封面", sc:"封面"},
+    const ytC = document.querySelector("#ytCover");
+    const ytLH = document.querySelector("#ytListHead");
+    const Lang = { cover: {en:"Cover", tc:"封面", sc:"封面"},
                preview: {en:"Preview", tc:"圖片預覽", sc:"图片预览"},
                     on: {en:"On", tc:"開", sc:"开"},
                    off: {en:"Off", tc:"關", sc:"关"}};
-    var usedLang;
-
-    if (document.querySelector("html").lang.indexOf("zh")!=-1)
-        {usedLang = document.querySelector("html").lang.indexOf("CN")!=-1?"sc":"tc";}
-    else
-        {usedLang = "en";}
+    const usedLang = document.querySelector("html").lang.match(/zh/) ?
+                        (document.querySelector("html").lang.match(/CN/) ? "sc":"tc") : "en"
 
     ytC.innerText = Lang.cover[usedLang];
-    previewBtn.innerHTML = Lang.preview[usedLang] + previewBtn.innerHTML;
     ytLH.style.width = usedLang=="en"?"10em":"10.4em";
 
     window.onresize = () =>
     {
-        ytLH.style.left = (getXY(ytC).X/10-1)+"em";
+        ytLH.style.left = (ytC.getXY().X/10-1)+"em";
         if(window.innerWidth<1350)
         {
             if(window.innerWidth>850)div.style.marginLeft = 3*((window.innerWidth-500)/850) + "em";
             else div.style.marginLeft = "1em";
         }
         else
-        {div.style.marginLeft = "3em";}
+        {div.style.marginLeft = "3em"}
     }
 
     document.querySelectorAll(".list > .slide").forEach((e)=>
     {
-        let list = e.querySelector(".list");
+        const list = e.querySelector(".list");
         e.onmouseenter = () =>
         {
-            list.style.top = (getXY(e).Y/10-0.5)+"em";
+            list.style.top = (e.getXY().Y/10-0.5)+"em";
             list.style.left = parseFloat(ytLH.style.left) + parseFloat(ytLH.style.width) + "em";
             list.hidden = false;
         };
-        e.onmouseleave = () => {list.hidden = true;}
+        e.onmouseleave = () => {list.hidden = true}
     });
+
+    const preview = document.createElement("img");
+    preview.id = "preview";
+    preview.hidden = true;
+    document.body.append(preview);
+
+    const Btns = document.querySelectorAll(".linkBtn");
     Btns.forEach((e)=>
     {
         e.onmouseenter = () =>
@@ -238,12 +231,14 @@ function load()
             preview.hidden = false;
             preview.src = e.href;
         };
-        e.onmouseleave = () => {preview.hidden = true;}
+        e.onmouseleave = () => {preview.hidden = true}
         e.target="_blank";
     });
-    var previewSpan = document.querySelector("#previewSpan");
 
-    var previewBtnChange = () =>
+    const previewBtn = document.querySelector(".list > button");
+    previewBtn.innerHTML = Lang.preview[usedLang] + previewBtn.innerHTML;
+    const previewSpan = document.querySelector("#previewSpan");
+    const previewBtnChange = () =>
     {
         if (GM_getValue("previewOn"))
         {
@@ -256,78 +251,83 @@ function load()
             previewSpan.innerText = Lang.off[usedLang];
         }
     };
-    previewBtnChange();
     previewBtn.onclick = () =>
     {
         GM_setValue("previewOn", !GM_getValue("previewOn"));
         previewBtnChange();
-    };
+    }
+    previewBtnChange();
 
 
-    var hide;
+    let hide;
     ytC.onmouseenter = () =>
     {
         hide = false;
         ytLH.hidden = false;
     };
-    ytC.onmouseleave = async () =>
+    ytC.onmouseleave = () =>
     {
         hide = true;
-        await delay(500);
-        ytLH.hidden = hide;
+        delay(500).then(()=>{ytLH.hidden = hide});
     };
     ytLH.onmouseenter = () =>
     {
         hide = false;
     };
-    ytLH.onmouseleave = async () =>
+    ytLH.onmouseleave = () =>
     {
         hide = true;
-        await delay(200);
-        ytLH.hidden = hide;
+        delay(200).then(()=>{ytLH.hidden = hide});
     };
 
-
-    var oldHref = null;
-    new MutationObserver(() => // onUrlChange
+    let oldHref;
+    const onPageUpdate = () =>
     {
-        if (oldHref != document.location.href)
+        if (oldHref == location.href) return
+        oldHref = location.href
+
+        console.log("[Youtube Cover] detect page updated")
+
+        const video_id = location.href.match(/(?<=v=)[^&]{11}/);
+        ytC.hidden = !video_id;
+        if (!video_id) return;
+
+        document.querySelectorAll(".list-item > .list").forEach((e)=>
         {
-            oldHref = document.location.href
-
-            let video_id = null;
-            window.location.search.replace("?","").split('&').forEach((s)=>{if(s.startsWith("v=")){video_id=s.replace("v=","")};});
-            ytC.hidden = (video_id == null);
-            if (video_id == null) return;
-
-            document.querySelectorAll(".list-item > .list").forEach((e)=>
+            if (e.style.width=="6.5em") return;
+            e.parentNode.hidden = true;
+            e.querySelectorAll(".linkBtn").forEach((forEachBtn)=>
             {
-                if (e.style.width=="6.5em") return;
-                let tempBtns = e.querySelectorAll(".linkBtn");
-                e.parentNode.hidden = true;
-                tempBtns.forEach((forEachBtn)=>
+                checkImg(`https://i.ytimg.com/vi/${video_id}/${forEachBtn.getAttribute("imgTag")}.jpg`).then((notHide)=>
                 {
-                    checkImg("https://i.ytimg.com/vi/" + video_id + "/" + forEachBtn.getAttribute("imgTag") + ".jpg").then((img)=>
-                    {
-                        let notHide = (img.width>120 && img.height>90);
-                        forEachBtn.hidden = !notHide;
-                        if(notHide) e.parentNode.hidden = false;
-                    });
+                    forEachBtn.hidden = !notHide;
+                    if(notHide) e.parentNode.hidden = false;
                 });
             });
+        });
 
-            checkImg("https://i.ytimg.com/vi/" + video_id + "/mq1.jpg").then((img)=>
-            {
-                document.querySelector("#ytListHead > div:nth-child(5)").querySelectorAll(".linkBtn").forEach((e)=>
-                {if(e.getAttribute("imgTag").indexOf("default")==-1) e.hidden=(img.width<=120 && img.height<=90);});
-            });
+        checkImg(`https://i.ytimg.com/vi/${video_id}/mq1.jpg`).then((notHide)=>
+        {
+            document.querySelector("#ytListHead > div:nth-child(5)").querySelectorAll(".linkBtn").forEach((e)=>
+            {if(e.getAttribute("imgTag").match(/default/)) e.hidden=!notHide});
+        });
 
-            Btns.forEach((e)=>{e.href = "https://i.ytimg.com/vi/" + video_id + "/" + e.getAttribute("imgTag") + ".jpg";});
-        }
-    }).observe(document.body, {childList: true, subtree: true});
+        Btns.forEach((e)=>{e.href = `https://i.ytimg.com/vi/${video_id}/${e.getAttribute("imgTag")}.jpg`});
+    }
 
-    console.log("done");
+    document.addEventListener("yt-rendererstamper-finished", onPageUpdate)
+    document.addEventListener("yt-page-type-changed", onPageUpdate)
+    document.addEventListener("yt-navigate-start", onPageUpdate)
+    waitElementLoad("yt-page-navigation-progress",1,20,250)
+        .then((e)=>{new MutationObserver(onPageUpdate).observe(e, {attributes: true})})
+
+    console.log("[Youtube Cover] done");
 }
+
+console.log("[Youtube Cover] loading");
+waitElementLoad("#start", 1, 10, 300).then(main)
+
+
 
 
 
