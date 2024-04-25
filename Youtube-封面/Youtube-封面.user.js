@@ -3,7 +3,7 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         Youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            1.4
+// @version            1.4.1
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
@@ -294,7 +294,6 @@ const main = () =>
 
         document.querySelectorAll(".list-item > .list").forEach((e)=>
         {
-            if (e.style.width=="6.5em") return;
             e.parentNode.hidden = true;
             e.querySelectorAll(".linkBtn").forEach((forEachBtn)=>
             {
@@ -303,16 +302,9 @@ const main = () =>
                     forEachBtn.hidden = !notHide;
                     if(notHide) e.parentNode.hidden = false;
                 });
+                forEachBtn.href = `https://i.ytimg.com/vi/${video_id}/${forEachBtn.getAttribute("imgTag")}.jpg`
             });
         });
-
-        checkImg(`https://i.ytimg.com/vi/${video_id}/mq1.jpg`).then((notHide)=>
-        {
-            document.querySelector("#ytListHead > div:nth-child(5)").querySelectorAll(".linkBtn").forEach((e)=>
-            {if(e.getAttribute("imgTag").match(/default/)) e.hidden=!notHide});
-        });
-
-        Btns.forEach((e)=>{e.href = `https://i.ytimg.com/vi/${video_id}/${e.getAttribute("imgTag")}.jpg`});
     }
 
     document.addEventListener("yt-rendererstamper-finished", onPageUpdate)
