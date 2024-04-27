@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           jpmarumaru 更改片源與播放延遲
 // @namespace      Anong0u0
-// @version        0.2.1
+// @version        0.2.2
 // @description    更換翻唱歌曲、更精確校時
 // @author         Anong0u0
 // @match          https://www.jpmarumaru.com/tw/*
@@ -46,16 +46,17 @@ btn.style = "font-size: 12px"
 btn.hidden = true
 btn.onclick = () =>
 {
+    const t = GM_getValue("id", {})
     switch(btn.innerText)
     {
         case "更改":
-            id[songID] = inp.value
+            t[songID] = inp.value
             break;
         case "復原":
-            id[songID] = ytid
+            t[songID] = ytid
             break;
     }
-    GM_setValue("id", id)
+    GM_setValue("id", t)
     location.reload()
 }
 
@@ -198,6 +199,7 @@ const originStartTime = json.StartTime,
 
 delayInput.onchange = () =>
 {
+    const t = GM_getValue("delayNum", {})
     let value = Number(delayInput.value)
     if (Number.isInteger(value)) {
         delayInput.value = String(value)
@@ -214,8 +216,8 @@ delayInput.onchange = () =>
         json.EndTime = originEndTime
         unsafeWindow.LST = -value
     }
-    delayNum[songID] = value
-    GM_setValue("delayNum", delayNum)
+    t[songID] = value
+    GM_setValue("delayNum", t)
 }
 delayInput.onchange()
 
