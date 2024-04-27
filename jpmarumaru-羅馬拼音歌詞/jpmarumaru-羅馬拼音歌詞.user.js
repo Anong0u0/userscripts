@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name                jpmarumaru 羅馬拼音歌詞
 // @namespace           Anong0u0
-// @version             1.0
+// @version             1.0.1
 // @description         讓歌詞能以羅馬拼音形式出現
 // @author              Anong0u0
 // @match               *://www.jpmarumaru.com/*
@@ -100,7 +100,7 @@ GM_registerMenuCommand(`${use_split?"關閉":"開啟"}日文分詞`, ()=>
 {
     GM.setValue("use_split", !use_split).then(()=>
     {
-        if(use_split && confirm(`已${use_split?"關閉":"開啟"}日文分詞，是否刪除分詞字典與分詞快取?`))
+        if(use_split && confirm(`已關閉日文分詞，是否刪除分詞字典與分詞快取?`))
         {
             indexedDB.deleteDatabase("naist-jdic");
             GM_deleteValue("splited")
@@ -389,14 +389,16 @@ const Katakana2Hiragana = (str) => {
     const splitLyrics = async () =>
     {
         const total = json.LyricsYomi.length
+        lyricsStore.splited = GM_getValue("splited", {})
         let now = 0
         tip.innerText = `分詞中(${now}/${total})...`
         for(let ly of json.LyricsYomi)
         {
+            now++
             ly = ly.getKanaLyrics()
             if(ly in lyricsStore.splited) continue
             lyricsStore.splited[ly] = await ly.mecabSplit()
-            tip.innerText = `分詞中(${++now}/${total})...`
+            tip.innerText = `分詞中(${now}/${total})...`
             GM.setValue("splited", lyricsStore.splited)
         }
         tip.remove()
