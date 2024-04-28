@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          TronClass Copilot
 // @namespace     Anong0u0
-// @version       0.0.4
+// @version       0.0.5
 // @description   Your best copilot for TronClass
 // @author        Anong0u0
 // @match         https://eclass.yuntech.edu.tw/*
@@ -12,10 +12,17 @@
 // ==/UserScript==
 
 const _parse = JSON.parse
+const parseSet = {allow_download: true, allow_forward_seeking: true, pause_when_leaving_window: false}
 JSON.parse = (text, reviver) => _parse(text, (k, v) => {
     if(reviver) v = reviver(k, v)
-    return k=="allow_download" ? true : v
+    return parseSet[k] || v
 })
+
+const _addEventListener = Window.prototype.addEventListener;
+Window.prototype.addEventListener = (eventName, fn, options) => {
+    if (eventName === "blur") return;
+    _addEventListener(eventName, fn, options);
+};
 
 const delay = (ms = 0) => {return new Promise((r)=>{setTimeout(r, ms)})}
 
