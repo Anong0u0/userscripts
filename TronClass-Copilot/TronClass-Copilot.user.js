@@ -1,14 +1,21 @@
 // ==UserScript==
 // @name          TronClass Copilot
 // @namespace     Anong0u0
-// @version       0.0.3
+// @version       0.0.4
 // @description   Your best copilot for TronClass
 // @author        Anong0u0
 // @match         https://eclass.yuntech.edu.tw/*
 // @icon          https://eclass.yuntech.edu.tw/static/assets/images/favicon-b420ac72.ico
 // @grant         GM_xmlhttpRequest
+// @run-at        document-start
 // @license       Beerware
 // ==/UserScript==
+
+const _parse = JSON.parse
+JSON.parse = (text, reviver) => _parse(text, (k, v) => {
+    if(reviver) v = reviver(k, v)
+    return k=="allow_download" ? true : v
+})
 
 const delay = (ms = 0) => {return new Promise((r)=>{setTimeout(r, ms)})}
 
@@ -68,76 +75,76 @@ const embedLink = async () =>
     if (location.href.match(/learning-activity\/full-screen/))
     {
         const dict = {};
-        (await requests({method:"get", url:`https://eclass.yuntech.edu.tw/api/courses/${courseID}/activities`,type:"json"}))
+        (await requests({method:"get", url:`/api/courses/${courseID}/activities`,type:"json"}))
                     .response.activities.forEach((e)=>{dict[e.title] = e.type=="questionnaire"?`questionnaire/${e.id}`:e.id});
-        (await requests({method:"get", url:`https://eclass.yuntech.edu.tw/api/courses/${courseID}/exams`,type:"json"}))
+        (await requests({method:"get", url:`/api/courses/${courseID}/exams`,type:"json"}))
                     .response.exams.forEach((e)=>{dict[e.title] = `exam/${e.id}`});
         document.querySelectorAll(".activity a[ng-click]").forEach((e) =>
         {
             if(!(e.textContent.trim() in dict)) return;
             e.addEventListener("click", (e) => e.stopImmediatePropagation(), true)
-            e.href = `https://eclass.yuntech.edu.tw/course/${courseID}/learning-activity/full-screen#/${dict[e.textContent.trim()]}`
+            e.href = `/course/${courseID}/learning-activity/full-screen#/${dict[e.textContent.trim()]}`
         })
     }
     else if (location.href.match(/homework/))
     {
-        const ids = (await requests({method:"get", url:`https://eclass.yuntech.edu.tw/api/courses/${courseID}/homework-activities?page_size=20`,type:"json"}))
+        const ids = (await requests({method:"get", url:`/api/courses/${courseID}/homework-activities?page_size=20`,type:"json"}))
                     .response.homework_activities.map((e)=>e.id).reverse()
         document.querySelectorAll(".list-item").forEach((e, idx)=>
         {
             e.querySelectorAll("[ng-click]").forEach((e)=>e.addEventListener("click", (e) => e.stopImmediatePropagation(), true))
-            e.catch().href = `https://eclass.yuntech.edu.tw/course/${courseID}/learning-activity#/${ids[idx]}`
+            e.catch().href = `/course/${courseID}/learning-activity#/${ids[idx]}`
         })
         // TODO: 交作業
     }
     else if (location.href.match(/(?<!learning-activity#\/)exam/))
     {
-        const ids = (await requests({method:"get", url:`https://eclass.yuntech.edu.tw/api/courses/${courseID}/exam-list?page_size=20`,type:"json"}))
+        const ids = (await requests({method:"get", url:`/api/courses/${courseID}/exam-list?page_size=20`,type:"json"}))
                     .response.exams.map((e)=>e.id).reverse()
         document.querySelectorAll(".sub-title").forEach((e, idx)=>
         {
             e.querySelector("[ng-click]").addEventListener("click", (e) => e.stopImmediatePropagation(), true)
-            e.catch().href = `https://eclass.yuntech.edu.tw/course/${courseID}/learning-activity#/exam/${ids[idx]}`
+            e.catch().href = `/course/${courseID}/learning-activity#/exam/${ids[idx]}`
         })
     }
     else if(location.href.match(/forum(?!#\/topic-category)/))
     {
-        const ids = (await requests({method:"get", url:`https://eclass.yuntech.edu.tw/api/courses/${courseID}/topic-categories?page_size=20`,type:"json"}))
+        const ids = (await requests({method:"get", url:`/api/courses/${courseID}/topic-categories?page_size=20`,type:"json"}))
                     .response.topic_categories.map((e)=>e.id).reverse()
         ids.unshift(ids.pop())
         document.querySelectorAll(".list-item").forEach((e, idx)=>
         {
             e.addEventListener("click", (e) => e.stopImmediatePropagation(), true);
-            e.catch().href = `https://eclass.yuntech.edu.tw/course/${courseID}/forum#/topic-category/${ids[idx]}`
+            e.catch().href = `/course/${courseID}/forum#/topic-category/${ids[idx]}`
         })
     }
     else if(location.href.match(/forum#\/topic-category/))
     {
-        const ids = (await requests({method:"get", url:`https://eclass.yuntech.edu.tw/api/forum/categories/${location.href.match(/(?<=category\/)\d+/)}`,type:"json"}))
+        const ids = (await requests({method:"get", url:`/api/forum/categories/${location.href.match(/(?<=category\/)\d+/)}`,type:"json"}))
                     .response.result.topics.map((e)=>e.id)
         document.querySelectorAll(".list-item a[ng-click]").forEach((e, idx)=>
         {
             e.addEventListener("click", (e) => e.stopImmediatePropagation(), true);
-            e.href = `https://eclass.yuntech.edu.tw/course/${courseID}/forum#/topics/${ids[idx]}`
+            e.href = `/course/${courseID}/forum#/topics/${ids[idx]}`
             e.target = "_blank"
         })
     }
     else if (location.href.match(/\/user\/index/))
     {
-        const li = (await requests({method:"get", url:`https://eclass.yuntech.edu.tw/api/todos`,type:"json"}))
+        const li = (await requests({method:"get", url:`/api/todos`,type:"json"}))
                     .response.todo_list.sort((a,b)=>new Date(a.end_time)-new Date(b.end_time)).map((e)=>{return {cid:e.course_id, aid:e.id, type:e.type}})
         document.querySelectorAll(".todo-list > a").forEach((e, idx)=>
         {
             switch(li[idx].type)
             {
                 case "homework":
-                    e.href = `https://eclass.yuntech.edu.tw/course/${li[idx].cid}/learning-activity#/${li[idx].aid}`
+                    e.href = `/course/${li[idx].cid}/learning-activity#/${li[idx].aid}`
                     break
                 case "exam":
-                    e.href = `https://eclass.yuntech.edu.tw/course/${li[idx].cid}/learning-activity#/exam/${li[idx].aid}`
+                    e.href = `/course/${li[idx].cid}/learning-activity#/exam/${li[idx].aid}`
                     break
                 case "questionnaire":
-                    e.href = `https://eclass.yuntech.edu.tw/course/${li[idx].cid}/learning-activity/full-screen#/questionnaire/${li[idx].aid}`
+                    e.href = `/course/${li[idx].cid}/learning-activity/full-screen#/questionnaire/${li[idx].aid}`
                     break
             }
             e.addEventListener("click", (e) => e.stopImmediatePropagation(), true)
@@ -158,22 +165,22 @@ const embedLink = async () =>
         switch(type)
         {
             case "exam":
-                a.href = `https://eclass.yuntech.edu.tw/course/${courseID}/learning-activity#/exam/${actID}`
+                a.href = `/course/${courseID}/learning-activity#/exam/${actID}`
                 break
             case "web_link":
-                requests({method:"get",url:`https://eclass.yuntech.edu.tw/api/activities/${actID}`,type:"json"}).then((r)=>{a.href = r.response.data.link})
+                requests({method:"get",url:`/api/activities/${actID}`,type:"json"}).then((r)=>{a.href = r.response.data.link})
                 break
             case "homework":
-                a.href = `https://eclass.yuntech.edu.tw/course/${courseID}/learning-activity#/${actID}`
+                a.href = `/course/${courseID}/learning-activity#/${actID}`
                 break
             case "questionnaire":
-                a.href = `https://eclass.yuntech.edu.tw/course/${courseID}/learning-activity/full-screen#/questionnaire/${actID}`
+                a.href = `/course/${courseID}/learning-activity/full-screen#/questionnaire/${actID}`
                 break
             case "material":
             case "online_video":
             case "forum":
             default:
-                a.href = `https://eclass.yuntech.edu.tw/course/${courseID}/learning-activity/full-screen#/${actID}`
+                a.href = `/course/${courseID}/learning-activity/full-screen#/${actID}`
                 break
             /* TODO:
             'slide': '微課程',
@@ -208,16 +215,16 @@ const embedLink = async () =>
 
 const videoSpeedrun = async (element) =>
 {
-    const [userID, orgID] = st ? [st.userId, st.orgId] : (await requests({method:"get",url:"https://eclass.yuntech.edu.tw/api/profile",type:"json"}).then((e)=>[e.response.id, e.response.org.id])),
+    const [userID, orgID] = st ? [st.userId, st.orgId] : (await requests({method:"get",url:"/api/profile",type:"json"}).then((e)=>[e.response.id, e.response.org.id])),
           courseID = st?.tags.course_id || location.href.match(/(?<=course\/)\d+/),
           actID = st?.tags.activity_id || location.href.split('/').pop(),
           endTime = element.innerText.split(":").map((e)=> Number(e)).reduce((acc, curr, index) => acc + curr * [3600,60,1][index], 0),
           need = Number(document.querySelector(".completion-criterion > .attribute-value").innerText.match(/\d+(?=%)/)),
-          now = (await requests({method:"POST", url:`https://eclass.yuntech.edu.tw/api/course/activities-read/${actID}`, type:"json"})).response.data?.completeness || 0
+          now = (await requests({method:"POST", url:`/api/course/activities-read/${actID}`, type:"json"})).response.data?.completeness || 0
 
     await requests({ // increase student stat times for watch video
         method:"post",
-        url:"https://eclass.yuntech.edu.tw/statistics/api/online-videos",
+        url:"/statistics/api/online-videos",
         data:`{"user_id":${userID},"org_id":${orgID},"course_id":${courseID},"activity_id":${actID},"action_type":"view","ts":${Date.now()}}`
     })
 
@@ -236,7 +243,7 @@ const videoSpeedrun = async (element) =>
               newTime = nowTime + dur
         res = await requests({ // watch video api
             method:  "POST",
-            url:     `https://eclass.yuntech.edu.tw/api/course/activities-read/${actID}`,
+            url:     `/api/course/activities-read/${actID}`,
             data:    `{"start":${nowTime},"end":${newTime}}`,
             headers: {"Content-Type": "application/json"},
             type:    "json"
@@ -244,12 +251,12 @@ const videoSpeedrun = async (element) =>
 
         await requests({ // increase student stat video watching time
             method:"post",
-            url:"https://eclass.yuntech.edu.tw/statistics/api/online-videos",
+            url:"/statistics/api/online-videos",
             data:`{"user_id":${userID},"org_id":${orgID},"course_id":${courseID},"activity_id":${actID},"action_type":"play","ts":${Date.now()},"start_at":${nowTime},"end_at":${newTime},"duration":${dur}}`
         })
         await requests({ // increase student stat times for access course
             method:"post",
-            url:"https://eclass.yuntech.edu.tw/statistics/api/user-visits",
+            url:"/statistics/api/user-visits",
             data:`{"user_id":"${userID}","org_id":${orgID},"course_id":"${courseID}","visit_duration":${dur}}`
         })
 
@@ -265,11 +272,11 @@ const videoSpeedrun = async (element) =>
 const myStat = async () =>
 {
     const courseID = location.href.match(/(?<=course\/)\d+/)
-    
+
 }
 
 let lock = false;
-waitElementLoad("#ngProgress",1,0).then((e)=>{
+waitElementLoad("#ngProgress",1,0,50).then((e)=>{
     new MutationObserver(()=>{
         if(lock==false && e.style.width=="100%")
         {
@@ -281,6 +288,9 @@ waitElementLoad("#ngProgress",1,0).then((e)=>{
         else if (e.style.width=="0%") lock = false;
     }).observe(e, {attributes:true})
 })
+
+
+
 
 
 
