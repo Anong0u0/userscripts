@@ -1,11 +1,11 @@
 // ==UserScript==
 // @name          TronClass Copilot
 // @namespace     Anong0u0
-// @version       0.0.5
+// @version       0.0.6
 // @description   Your best copilot for TronClass
 // @author        Anong0u0
 // @match         https://eclass.yuntech.edu.tw/*
-// @icon          https://eclass.yuntech.edu.tw/static/assets/images/favicon-b420ac72.ico
+// @icon          https://tronclass.com.tw/static/assets/images/favicon-b420ac72.ico
 // @grant         GM_xmlhttpRequest
 // @run-at        document-start
 // @license       Beerware
@@ -20,7 +20,7 @@ JSON.parse = (text, reviver) => _parse(text, (k, v) => {
 
 const _addEventListener = Window.prototype.addEventListener;
 Window.prototype.addEventListener = (eventName, fn, options) => {
-    if (eventName === "blur") return;
+    if (eventName === "blur" && String(fn).match(/pause/)) return;
     _addEventListener(eventName, fn, options);
 };
 
@@ -133,7 +133,6 @@ const embedLink = async () =>
         {
             e.addEventListener("click", (e) => e.stopImmediatePropagation(), true);
             e.href = `/course/${courseID}/forum#/topics/${ids[idx]}`
-            e.target = "_blank"
         })
     }
     else if (location.href.match(/\/user\/index/))
@@ -295,11 +294,7 @@ waitElementLoad("#ngProgress",1,0,50).then((e)=>{
         else if (e.style.width=="0%") lock = false;
     }).observe(e, {attributes:true})
 })
-
-
-
-
-
+waitElementLoad("[data-category=tronclass-footer]",1,10,200).then((e)=>e.remove())
 
 
 
