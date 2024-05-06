@@ -1,10 +1,38 @@
 // ==UserScript==
 // @name          TronClass Copilot
 // @namespace     Anong0u0
-// @version       0.0.6
+// @version       0.0.7
 // @description   Your best copilot for TronClass
 // @author        Anong0u0
 // @match         https://eclass.yuntech.edu.tw/*
+// @match         https://elearning.aeust.edu.tw/*
+// @match         https://elearn.ntuspecs.ntu.edu.tw/*
+// @match         https://elearn2.fju.edu.tw/*
+// @match         https://iclass.tku.edu.tw/*
+// @match         https://tronclass.ntou.edu.tw/*
+// @match         https://tronclass.hk.edu.tw/*
+// @match         https://tronclass.kh.usc.edu.tw/*
+// @match         https://tronclass.usc.edu.tw/*
+// @match         https://tronclass.cyut.edu.tw/*
+// @match         https://tronclass.ypu.edu.tw/*
+// @match         https://tccas.thu.edu.tw/*
+// @match         https://ilearn.thu.edu.tw:8080/*
+// @match         https://tronclass.cjcu.edu.tw/*
+// @match         https://tronclass.asia.edu.tw/*
+// @match         https://tronclass.mdu.edu.tw/*
+// @match         https://ulearn.nfu.edu.tw/*
+// @match         https://tc.nutc.edu.tw/*
+// @match         https://tronclass.au.edu.tw/*
+// @match         https://tronclass.cgust.edu.tw/*
+// @match         https://tronclass.ocu.edu.tw/*
+// @match         https://tc.stu.edu.tw/*
+// @match         https://tronclass.ctust.edu.tw/*
+// @match         https://tronclass.pu.edu.tw/*
+// @match         https://nou.tronclass.com.tw/*
+// @match         https://tronclass.must.edu.tw/*
+// @match         https://tronclass.scu.edu.tw/*
+// @match         https://ilearn.ttu.edu.tw/*
+// @match         https://iclass.hwu.edu.tw/*
 // @icon          https://tronclass.com.tw/static/assets/images/favicon-b420ac72.ico
 // @grant         GM_xmlhttpRequest
 // @run-at        document-start
