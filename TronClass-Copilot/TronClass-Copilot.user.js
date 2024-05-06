@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          TronClass Copilot
 // @namespace     Anong0u0
-// @version       0.0.7
+// @version       0.0.8
 // @description   Your best copilot for TronClass
 // @author        Anong0u0
 // @match         https://eclass.yuntech.edu.tw/*
@@ -155,12 +155,15 @@ const embedLink = async () =>
     }
     else if(location.href.match(/forum#\/topic-category/))
     {
-        const ids = (await requests({method:"get", url:`/api/forum/categories/${location.href.match(/(?<=category\/)\d+/)}`,type:"json"}))
-                    .response.result.topics.map((e)=>e.id)
+        const page = document.querySelector(".pager-button.active").innerText,
+              count = document.querySelector(".last-page").innerText,
+              ids = (await requests({method:"get", url:`/api/forum/categories/${location.href.match(/(?<=category\/)\d+/)}?page=${page}`,type:"json"}))
+                    .response.result.topics.map((e)=>e.id),
+              idList = ids.join(",")
         document.querySelectorAll(".list-item a[ng-click]").forEach((e, idx)=>
         {
             e.addEventListener("click", (e) => e.stopImmediatePropagation(), true);
-            e.href = `/course/${courseID}/forum#/topics/${ids[idx]}`
+            e.href = `/course/${courseID}/forum#/topics/${ids[idx]}?topicIds=${idList}&pageIndex=${page}&pageCount=${count}&predicate=lastUpdatedDate&reverse`
         })
     }
     else if (location.href.match(/\/user\/index/))
