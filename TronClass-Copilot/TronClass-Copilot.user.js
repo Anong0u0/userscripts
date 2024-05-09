@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          TronClass Copilot
 // @namespace     Anong0u0
-// @version       0.0.8
+// @version       0.0.9
 // @description   Your best copilot for TronClass
 // @author        Anong0u0
 // @match         https://eclass.yuntech.edu.tw/*
@@ -155,15 +155,22 @@ const embedLink = async () =>
     }
     else if(location.href.match(/forum#\/topic-category/))
     {
-        const page = document.querySelector(".pager-button.active").innerText,
-              count = document.querySelector(".last-page").innerText,
-              ids = (await requests({method:"get", url:`/api/forum/categories/${location.href.match(/(?<=category\/)\d+/)}?page=${page}`,type:"json"}))
+        const sort = document.querySelector(".sort-operation .sort-active"),
+              isReversed = sort.className.match(/down/) ? true : false,
+              reversed = isReversed ? "&reverse" : "",
+              sortTypeName = sort.parentElement.parentElement.className,
+              sortType = {"last-updated-time":"lastUpdatedDate", "replies-number":"reply_count", "like-count":"like_count"}[
+                            ["last-updated-time", "replies-number", "like-count"].filter((e)=>sortTypeName.match(e))[0]],
+              page = document.querySelector(".pager-button.active").innerText,
+              count = document.querySelector(".last-page").innerText.trim(),
+              ids = (await requests({method:"get", url:`/api/forum/categories/${location.href.match(/(?<=category\/)\d+/)}?page=${page}&conditions=${
+                        encodeURIComponent(`{"topic_sort_by":{"predicate":"${sortType}","reverse":${String(isReversed)}}}`)}`,type:"json"}))
                     .response.result.topics.map((e)=>e.id),
               idList = ids.join(",")
-        document.querySelectorAll(".list-item a[ng-click]").forEach((e, idx)=>
+        document.querySelectorAll(".topic-summary a[ng-click]").forEach((e, idx)=>
         {
             e.addEventListener("click", (e) => e.stopImmediatePropagation(), true);
-            e.href = `/course/${courseID}/forum#/topics/${ids[idx]}?topicIds=${idList}&pageIndex=${page}&pageCount=${count}&predicate=lastUpdatedDate&reverse`
+            e.href = `/course/${courseID}/forum#/topics/${ids[idx]}?topicIds=${idList}&pageIndex=${page}&pageCount=${count}&predicate=${sortType}${reversed}`
         })
     }
     else if (location.href.match(/\/user\/index/))
