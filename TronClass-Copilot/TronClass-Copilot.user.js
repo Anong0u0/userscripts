@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          TronClass Copilot
 // @namespace     Anong0u0
-// @version       0.0.9
+// @version       0.0.10
 // @description   Your best copilot for TronClass
 // @author        Anong0u0
 // @match         https://eclass.yuntech.edu.tw/*
@@ -127,10 +127,11 @@ const embedLink = async () =>
                     .response.homework_activities.map((e)=>e.id).reverse()
         document.querySelectorAll(".list-item").forEach((e, idx)=>
         {
-            e.querySelectorAll("[ng-click]").forEach((e)=>e.addEventListener("click", (e) => e.stopImmediatePropagation(), true))
+            e.querySelectorAll("[ng-click]").forEach((e)=>{
+                if(!e.closest(".activity-operations-container")) e.addEventListener("click", (e) => e.stopImmediatePropagation(), true)
+            })
             e.catch().href = `/course/${courseID}/learning-activity#/${ids[idx]}`
         })
-        // TODO: 交作業
     }
     else if (location.href.match(/(?<!learning-activity#\/)exam/))
     {
