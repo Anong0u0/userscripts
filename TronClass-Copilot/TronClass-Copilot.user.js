@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          TronClass Copilot
 // @namespace     Anong0u0
-// @version       0.0.10
+// @version       0.0.11
 // @description   Your best copilot for TronClass
 // @author        Anong0u0
 // @match         https://eclass.yuntech.edu.tw/*
@@ -123,8 +123,8 @@ const embedLink = async () =>
     }
     else if (location.href.match(/homework/))
     {
-        const ids = (await requests({method:"get", url:`/api/courses/${courseID}/homework-activities?page_size=20`,type:"json"}))
-                    .response.homework_activities.map((e)=>e.id).reverse()
+        const ids = (await requests({method:"get", url:`/api/courses/${courseID}/homework-activities?conditions=%7B%22itemsSortBy%22:%7B%22predicate%22:%22module%22,%22reverse%22:false%7D%7D&page_size=20`,type:"json"}))
+                    .response.homework_activities.map((e)=>e.id)
         document.querySelectorAll(".list-item").forEach((e, idx)=>
         {
             e.querySelectorAll("[ng-click]").forEach((e)=>{
