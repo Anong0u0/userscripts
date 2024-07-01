@@ -1,0 +1,177 @@
+// ==UserScript==
+// @name          雲科一鍵填寫工作日誌
+// @namespace     Anong0u0
+// @version       1.0
+// @description   😎輕鬆一鍵填寫
+// @author        Anong0u0
+// @match         https://webapp.yuntech.edu.tw/workstudy/StudWorkRecord/*
+// @icon          https://www.google.com/s2/favicons?sz=64&domain=www.yuntech.edu.tw
+// @grant         GM_getValue
+// @grant         GM_setValue
+// @license       Beerware
+// ==/UserScript==
+
+const getWorkContent = async (planName) =>
+{
+    const t = GM_getValue(planName)
+    if(t) return t
+
+    const workListHTML = document.createElement("div"),
+          workInfoHTML = document.createElement("div"),
+          workInfo = {}
+
+    workListHTML.innerHTML = await fetch(`/workstudy/StudWorkRecord/ContractList?date=${new Date(new Date().getFullYear(), new Date().getMonth(), 1).toLocaleDateString("ja").replace(/\//g,"%2F")}`).then((e)=>e.text())
+    workInfoHTML.innerHTML = await fetch("/workstudy/Stud/ContractList").then((e)=>e.text());
+    for(const e of [...workInfoHTML.querySelectorAll("tbody > tr")].map((tr)=>[...tr.querySelectorAll("td")].map((e)=>e?.innerText.trim() || e.querySelector("a")?.href.match(/(?<=ApplyId=)\d+/))))
+    {
+        const text = await fetch(`/workstudy/Stud/JobContractInfo?ApplyId=${e[10]}`).then((e)=>e.text()),
+              desc = String(text.match(/(?<=工作內容：\r\n).+/)).trim()
+        workInfo[e[2]] = desc
+    }
+    console.log(workInfo)
+    for(const tr of workListHTML.querySelectorAll("tbody > tr"))
+    {
+        const workList = [...tr.querySelectorAll("td")].map((e)=>e.innerText.trim() || e.querySelector("a").href.match(/(?<=ContractId=)\d+/))
+        const pn = workList[2],
+        workID = workList[8]
+
+        GM_setValue(pn, {id:workID, desc:workInfo[pn]})
+    }
+    return GM_getValue(planName)
+}
+
+
+(() =>
+{
+    const btn = document.createElement("input")
+    btn.type = "button"
+    btn.value = `😎一鍵填寫 ${new Date().toLocaleDateString("en-za").slice(0,-3)} 工作日誌`
+    btn.className = "btn btn-success"
+    document.querySelector(".panel-footer").append(btn)
+    btn.onclick = async () =>
+    {
+        btn.value = "🔄載入資料中..."
+        btn.disabled = true
+        const monthStart = new Date(new Date().getFullYear(), new Date().getMonth()-0, 1);
+        const monthEnd = new Date(new Date().getFullYear(), new Date().getMonth()+1, 1);
+        const allWork = (await fetch("/workstudy/Stud/CalendarData").then((e)=>e.json())).filter((e)=>!e.backgroundColor && new Date(e.start)>monthStart && new Date(e.start)<monthEnd)
+
+        let tableText = ""
+        for(const work of allWork)
+        {
+            const start = Number(new Date(work.start)),
+                  end = Number(new Date(work.end)),
+                  planName = work.title.split("by")[0]
+            let remain = (end-start)/3600000,
+                offset = 0
+            while(remain>0)
+            {
+                const t = Math.min(remain, 4)
+                const s = new Date(start+offset*3600000-Math.floor((Math.random()*5))*60000).toLocaleTimeString("sv").slice(0,-3),
+                      e = new Date(start+(t+offset)*3600000+Math.floor((Math.random()*5))*60000).toLocaleTimeString("sv").slice(0,-3)
+                remain -= t
+                offset += t
+                if(t==4)
+                {
+                    offset++
+                    remain--
+                }
+                tableText += `
+                <tr>
+                    <td>${planName}</td>
+                    <td>${new Date(start).toLocaleDateString("en-za")}</td>
+                    <td><input class="form-control time start" value="${s}"></td>
+                    <td><input class="form-control time end" value="${e}"></td>
+                    <td class="hour">${t}</td>
+                    <td><input class="form-control" value="${(await getWorkContent(planName))?.desc}"></td>
+                </tr>`
+            }
+        }
+        const form = document.createElement("div")
+        form.innerHTML = `
+        <style>td>input {width:100% !important}</style>
+        <div class="dataTables_wrapper form-inline dt-bootstrap no-footer" style="padding-bottom:16px">
+            <h4><b>${new Date().toLocaleDateString("en-za").slice(0,-3)}</b> 預計填寫內容💌</h4>
+            <table class="table table-striped table-bordered table-hover dataTable no-footer dtr-inline">
+                <thead>
+                    <tr>
+                        <th>計畫</th>
+                        <th>工作日期</th>
+                        <th>開始時間</th>
+                        <th>結束時間</th>
+                        <th>時數</th>
+                        <th>工作內容</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${tableText}
+                </tbody>
+            </table>
+        </div>`
+        form.querySelectorAll("tbody > tr").forEach((tr)=>
+        {
+            const start = tr.querySelector(".start"),
+                  end = tr.querySelector(".end"),
+                  hour = tr.querySelector(".hour")
+            start.oninput = () =>
+            {
+                hour.innerText = Math.floor((new Date(`2000/1/1 ${end.value}`)-new Date(`2000/1/1 ${start.value}`))/3600000) || "錯誤"
+            }
+            end.oninput = start.oninput
+        })
+        document.querySelector(":is(form[action='/workstudy/StudWorkRecord/ApplyAction'],#page-wrapper > .row:last-child)").insertAdjacentElement("afterend", form)
+
+        btn.value = "🔽等待確認中..."
+        const cancel = document.createElement("input"),
+              submit = document.createElement("input")
+        cancel.className = "btn btn-danger"
+        cancel.type = "button"
+        cancel.value = "🤔取消"
+        cancel.style = "margin: 0 4px;"
+        submit.className = "btn btn-success"
+        submit.type = "button"
+        submit.value = "🤗確認送出"
+        document.querySelector(".panel-footer").append(cancel)
+        document.querySelector(".panel-footer").append(submit)
+        cancel.onclick = () =>
+        {
+            cancel.remove()
+            submit.remove()
+            form.remove()
+            btn.value = `😎一鍵填寫 ${new Date().toLocaleDateString("en-za").slice(0,-3)} 工作日誌`
+            btn.disabled = false
+        }
+        submit.onclick = async () =>
+        {
+            if([...form.querySelectorAll(".time")].some((e)=>!e.value.match(/^\d{2}:\d{2}$/)) || [...form.querySelectorAll(".hour")].some((e)=>!Number(e.innerText))) if(!confirm("偵測到填寫錯誤，是否繼續送出?")) return
+            cancel.disabled = true
+            submit.disabled = true
+            cancel.remove()
+            btn.remove()
+            submit.value = "😋處理送出中..."
+            for(const tr of form.querySelectorAll("tbody > tr"))
+            {
+                const [planName, date, start, end, hour, desc] = [...tr.querySelectorAll("td")].map((e)=>e.innerText || e.querySelector("input")?.value)
+                const body = `DateContract=${date.replace(/\//g,"%2F")}%2C${(await getWorkContent(planName))?.id}&`+
+                    `StartHour=${Number(start.split(":")[0])}&StartMin=${Number(start.split(":")[1])}&`+
+                    `EndHour=${Number(end.split(":")[0])}&EndMin=${Number(end.split(":")[1])}&`+
+                    `IsAnnualLeave=false&WorkContent=${encodeURIComponent(desc)}&Hours=${hour}`;
+                tr.querySelector("td").innerText += await fetch("https://webapp.yuntech.edu.tw/workstudy/StudWorkRecord/ApplyAction", {
+                    "headers": {"content-type": "application/x-www-form-urlencoded",},
+                    "body": body,
+                    "method": "POST",
+                }).then((e)=>e.ok ? "✅":"❌");
+            }
+            submit.value = "😎填寫完成"
+            if(confirm("完成，是否刷新頁面?")) location.reload()
+        }
+    }
+
+    console.log("it's works!")
+})()
+
+
+
+
+
+
