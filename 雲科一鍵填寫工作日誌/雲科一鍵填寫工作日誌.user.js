@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          雲科一鍵填寫工作日誌
 // @namespace     Anong0u0
-// @version       1.0
+// @version       1.1
 // @description   😎輕鬆一鍵填寫
 // @author        Anong0u0
 // @match         https://webapp.yuntech.edu.tw/workstudy/StudWorkRecord/*
@@ -28,7 +28,6 @@ const getWorkContent = async (planName) =>
               desc = String(text.match(/(?<=工作內容：\r\n).+/)).trim()
         workInfo[e[2]] = desc
     }
-    console.log(workInfo)
     for(const tr of workListHTML.querySelectorAll("tbody > tr"))
     {
         const workList = [...tr.querySelectorAll("td")].map((e)=>e.innerText.trim() || e.querySelector("a").href.match(/(?<=ContractId=)\d+/))
@@ -52,9 +51,18 @@ const getWorkContent = async (planName) =>
     {
         btn.value = "🔄載入資料中..."
         btn.disabled = true
-        const monthStart = new Date(new Date().getFullYear(), new Date().getMonth()-0, 1);
+        const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
         const monthEnd = new Date(new Date().getFullYear(), new Date().getMonth()+1, 1);
-        const allWork = (await fetch("/workstudy/Stud/CalendarData").then((e)=>e.json())).filter((e)=>!e.backgroundColor && new Date(e.start)>monthStart && new Date(e.start)<monthEnd)
+        let allWork = (await fetch("/workstudy/Stud/CalendarData").then((e)=>e.json())).filter((e)=>(!e.backgroundColor || e.title.indexOf("月保:")===0) && new Date(e.start)>monthStart && new Date(e.start)<monthEnd)
+        if (allWork?.[0]?.title.indexOf("月保:")===0)
+        {
+            const title = allWork[0].title.replace("月保:", ""),
+                  year = new Date().getFullYear(),
+                  month = new Date().getMonth()
+            allWork = Array(new Date(new Date().getFullYear(), month + 1, 0).getDate()-1)
+                .fill().map((_, i) => new Date(year, month, i + 2, 8))
+                .filter(day => day.getDay() % 6 !== 0).map((day)=>{return {title: title, start: day.toISOString(), end:new Date(year, month, day.getDate(), 17).toISOString()}});
+        }
 
         let tableText = ""
         for(const work of allWork)
