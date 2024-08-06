@@ -3,7 +3,7 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         Youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            1.4.1
+// @version            1.4.2
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
@@ -36,6 +36,9 @@ const waitElementLoad = (elementSelector, selectCount = 1, tryTimes = 1, interva
     })
 }
 
+const policy = trustedTypes.createPolicy("ytCover", {createHTML: (string) => string,});
+Node.prototype.setHTML = function (html) {this.innerHTML = policy.createHTML(html)}
+
 Node.prototype.getXY = function ()
 {
     let x = 0, y = 0, element = this;
@@ -60,7 +63,7 @@ const main = () =>
 {
     const div = document.createElement("div");
     div.style.marginLeft = "3em";
-    div.innerHTML =`
+    div.setHTML(`
 
     <!-- css -->
     <style>
@@ -177,7 +180,7 @@ const main = () =>
 
             <button class="list-item">: <span id="previewSpan" style="font-weight: bold;">On</span></button>
         </div>
-    </div>`
+    </div>`)
 
     document.querySelector("#start").append(div);
 
@@ -236,7 +239,7 @@ const main = () =>
     });
 
     const previewBtn = document.querySelector(".list > button");
-    previewBtn.innerHTML = Lang.preview[usedLang] + previewBtn.innerHTML;
+    previewBtn.setHTML(Lang.preview[usedLang] + previewBtn.innerHTML);
     const previewSpan = document.querySelector("#previewSpan");
     const previewBtnChange = () =>
     {
