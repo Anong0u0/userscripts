@@ -3,7 +3,7 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         Youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            1.4.3
+// @version            1.4.4
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
@@ -36,7 +36,7 @@ const waitElementLoad = (elementSelector, selectCount = 1, tryTimes = 1, interva
     })
 }
 
-if (trustedTypes)
+if (window.trustedTypes)
 {
     const policy = trustedTypes.createPolicy("ytCover", {createHTML: (string) => string,});
     Node.prototype.setHTML = function (html) {this.innerHTML = policy.createHTML(html)}
