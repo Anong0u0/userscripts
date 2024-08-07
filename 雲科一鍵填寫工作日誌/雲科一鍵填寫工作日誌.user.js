@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          雲科一鍵填寫工作日誌
 // @namespace     Anong0u0
-// @version       1.1
+// @version       1.2
 // @description   😎輕鬆一鍵填寫
 // @author        Anong0u0
 // @match         https://webapp.yuntech.edu.tw/workstudy/StudWorkRecord/*
@@ -42,9 +42,9 @@ const getWorkContent = async (planName) =>
 
 (() =>
 {
-    const btn = document.createElement("input")
+    const btn = document.createElement("input"), YM = new Date().toLocaleDateString("en-za").slice(0,-3)
     btn.type = "button"
-    btn.value = `😎一鍵填寫 ${new Date().toLocaleDateString("en-za").slice(0,-3)} 工作日誌`
+    btn.value = `😎一鍵填寫 ${YM} 工作日誌`
     btn.className = "btn btn-success"
     document.querySelector(".panel-footer").append(btn)
     btn.onclick = async () =>
@@ -91,7 +91,7 @@ const getWorkContent = async (planName) =>
                     <td><input class="form-control time start" value="${s}"></td>
                     <td><input class="form-control time end" value="${e}"></td>
                     <td class="hour">${t}</td>
-                    <td><input class="form-control" value="${(await getWorkContent(planName))?.desc}"></td>
+                    <td><input class="form-control workDesc" value="${(await getWorkContent(planName))?.desc}"></td>
                 </tr>`
             }
         }
@@ -99,7 +99,7 @@ const getWorkContent = async (planName) =>
         form.innerHTML = `
         <style>td>input {width:100% !important}</style>
         <div class="dataTables_wrapper form-inline dt-bootstrap no-footer" style="padding-bottom:16px">
-            <h4><b>${new Date().toLocaleDateString("en-za").slice(0,-3)}</b> 預計填寫內容💌</h4>
+            <h4><b>${YM}</b> 預計填寫內容💌</h4>
             <table class="table table-striped table-bordered table-hover dataTable no-footer dtr-inline">
                 <thead>
                     <tr>
@@ -131,7 +131,9 @@ const getWorkContent = async (planName) =>
 
         btn.value = "🔽等待確認中..."
         const cancel = document.createElement("input"),
-              submit = document.createElement("input")
+              submit = document.createElement("input"),
+              change = document.createElement("input"),
+              del = document.createElement("input")
         cancel.className = "btn btn-danger"
         cancel.type = "button"
         cancel.value = "🤔取消"
@@ -139,14 +141,46 @@ const getWorkContent = async (planName) =>
         submit.className = "btn btn-success"
         submit.type = "button"
         submit.value = "🤗確認送出"
+        change.style = "margin: 0 4px;"
+        change.className = "btn btn-info"
+        change.type = "button"
+        change.value = "🧐修改所有工作內容描述"
+        del.className = "btn btn-danger"
+        del.type = "button"
+        del.value = "😨刪除特定工作"
         document.querySelector(".panel-footer").append(cancel)
         document.querySelector(".panel-footer").append(submit)
+        document.querySelector(".panel-footer").append(change)
+        document.querySelector(".panel-footer").append(del)
+        del.onclick = () =>
+        {
+            const desc = prompt(`輸入需刪除的工作，可匹配所有欄位\n✅支援正規表達式\n刪除14-27號範例：${YM}/(1[4-9]|2[0-7])`, `${YM}/(1[4-9]|2[0-7])`)
+            if(!desc) return
+            let checkText = "", delArray = []
+            form.querySelectorAll("tbody > tr").forEach((tr)=>
+            {
+                const work = [...tr.querySelectorAll("td")].map((e)=>e.innerText || e.querySelector("input")?.value)
+                if(work.join("\n").match(desc))
+                {
+                    checkText += `${work[0]}-${work[1]}-${work[2]}\n`
+                    delArray.push(tr)
+                }
+            })
+            if(delArray.length==0) return
+            checkText = `檢測到${delArray.length}筆刪除資料，是否繼續刪除?\n` + checkText
+            if(confirm(checkText)) delArray.forEach((e)=>e.remove())
+        }
+        change.onclick = () =>
+        {
+            const desc = prompt("輸入需修改的描述", document.querySelector(".workDesc").value)
+            if(desc) document.querySelectorAll(".workDesc").forEach((e)=>{e.value=desc})
+        }
         cancel.onclick = () =>
         {
             cancel.remove()
             submit.remove()
             form.remove()
-            btn.value = `😎一鍵填寫 ${new Date().toLocaleDateString("en-za").slice(0,-3)} 工作日誌`
+            btn.value = `😎一鍵填寫 ${YM} 工作日誌`
             btn.disabled = false
         }
         submit.onclick = async () =>
