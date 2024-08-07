@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          雲科一鍵填寫工作日誌
 // @namespace     Anong0u0
-// @version       1.2
+// @version       1.2.1
 // @description   😎輕鬆一鍵填寫
 // @author        Anong0u0
 // @match         https://webapp.yuntech.edu.tw/workstudy/StudWorkRecord/*
@@ -179,6 +179,8 @@ const getWorkContent = async (planName) =>
         {
             cancel.remove()
             submit.remove()
+            change.remove()
+            del.remove()
             form.remove()
             btn.value = `😎一鍵填寫 ${YM} 工作日誌`
             btn.disabled = false
@@ -186,9 +188,10 @@ const getWorkContent = async (planName) =>
         submit.onclick = async () =>
         {
             if([...form.querySelectorAll(".time")].some((e)=>!e.value.match(/^\d{2}:\d{2}$/)) || [...form.querySelectorAll(".hour")].some((e)=>!Number(e.innerText))) if(!confirm("偵測到填寫錯誤，是否繼續送出?")) return
-            cancel.disabled = true
             submit.disabled = true
             cancel.remove()
+            change.remove()
+            del.remove()
             btn.remove()
             submit.value = "😋處理送出中..."
             for(const tr of form.querySelectorAll("tbody > tr"))
