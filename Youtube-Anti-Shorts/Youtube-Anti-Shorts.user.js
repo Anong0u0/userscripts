@@ -2,7 +2,7 @@
 // @name                Youtube Anti Shorts
 // @name:zh             Youtube Anti Shorts 反短片
 // @namespace           Anong0u0
-// @version             0.7.3
+// @version             0.7.4
 // @description         shorts is a shit, fuck you youtube
 // @description:zh      短片就是坨屎，去你的youtube
 // @author              Anong0u0
@@ -45,7 +45,7 @@ const waitElementLoad = (elementSelector, isSelectAll, tryTimes = 1, interval = 
     })
 }
 
-if (trustedTypes)
+if (window.trustedTypes)
 {
     const policy = trustedTypes.createPolicy("ytAntiShorts", {createHTML: (string) => string,});
     Node.prototype.setHTML = function (html) {this.innerHTML = policy.createHTML(html)}
