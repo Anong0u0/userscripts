@@ -2,7 +2,7 @@
 // @name                Youtube Anti Shorts
 // @name:zh             Youtube Anti Shorts 反短片
 // @namespace           Anong0u0
-// @version             0.7.4
+// @version             0.7.5
 // @description         shorts is a shit, fuck you youtube
 // @description:zh      短片就是坨屎，去你的youtube
 // @author              Anong0u0
@@ -139,7 +139,7 @@ ytm-compact-video-renderer:has(a[href^='/shorts']),
 [is-shorts-grid] ytd-continuation-item-renderer,
 ytd-video-renderer:has(a[href^='/shorts']),
 ytd-reel-item-renderer:has(a[href^='/shorts']),
-ytd-browse[page-subtype='subscriptions'] ytd-rich-item-renderer:has(a[href^='/shorts']),
+ytd-rich-item-renderer:has(a[href^='/shorts']),
 ytd-grid-video-renderer:has(a[href^='/shorts']),
 ytd-compact-video-renderer:has(a[href^='/shorts']),
 ytd-search ytd-shelf-renderer:has(a[href^='/shorts']),
