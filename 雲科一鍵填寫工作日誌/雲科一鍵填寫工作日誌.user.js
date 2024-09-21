@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name          雲科一鍵填寫工作日誌
 // @namespace     Anong0u0
-// @version       1.2.1
-// @description   😎輕鬆一鍵填寫
+// @version       1.3
+// @description   😡垃圾學校不讓人輕鬆填寫
 // @author        Anong0u0
 // @match         https://webapp.yuntech.edu.tw/workstudy/StudWorkRecord/*
 // @icon          https://www.google.com/s2/favicons?sz=64&domain=www.yuntech.edu.tw
@@ -99,7 +99,7 @@ const getWorkContent = async (planName) =>
         form.innerHTML = `
         <style>td>input {width:100% !important}</style>
         <div class="dataTables_wrapper form-inline dt-bootstrap no-footer" style="padding-bottom:16px">
-            <h4><b>${YM}</b> 預計填寫內容💌</h4>
+            <h4><b>${YM}</b> 預計填寫內容💌　　(${new Date(Math.max(Date.now()-604800000, monthStart)).toLocaleDateString("en-za").slice(5)}-${new Date().toLocaleDateString("en-za").slice(5)}以外時間可能無法正常填寫)</h4>
             <table class="table table-striped table-bordered table-hover dataTable no-footer dtr-inline">
                 <thead>
                     <tr>
@@ -205,7 +205,7 @@ const getWorkContent = async (planName) =>
                     "headers": {"content-type": "application/x-www-form-urlencoded",},
                     "body": body,
                     "method": "POST",
-                }).then((e)=>e.ok ? "✅":"❌");
+                }).then((e)=>e.text()).then((e)=>e.match(/填寫完成/) ? "✅":"❌");
             }
             submit.value = "😎填寫完成"
             if(confirm("完成，是否刷新頁面?")) location.reload()
