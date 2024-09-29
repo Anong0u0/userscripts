@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          雲科一鍵填寫工作日誌
 // @namespace     Anong0u0
-// @version       1.3
+// @version       1.3.1
 // @description   😡垃圾學校不讓人輕鬆填寫
 // @author        Anong0u0
 // @match         https://webapp.yuntech.edu.tw/workstudy/StudWorkRecord/*
@@ -205,10 +205,9 @@ const getWorkContent = async (planName) =>
                     "headers": {"content-type": "application/x-www-form-urlencoded",},
                     "body": body,
                     "method": "POST",
-                }).then((e)=>e.text()).then((e)=>e.match(/填寫完成/) ? "✅":"❌");
+                }).then((e)=>e.text()).then((e)=>e.indexOf("填寫完成")!=-1 ? "✅":`　❌${String(e.match(/(?<=×<\/button>)[^<]+/)??"未知錯誤").trim()}`);
             }
             submit.value = "😎填寫完成"
-            if(confirm("完成，是否刷新頁面?")) location.reload()
         }
     }
 
