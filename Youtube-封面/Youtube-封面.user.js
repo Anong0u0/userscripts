@@ -3,7 +3,7 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         Youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            1.4.4
+// @version            1.4.5
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
@@ -304,12 +304,13 @@ const main = () =>
             e.parentNode.hidden = true;
             e.querySelectorAll(".linkBtn").forEach((forEachBtn)=>
             {
-                checkImg(`https://i.ytimg.com/vi/${video_id}/${forEachBtn.getAttribute("imgTag")}.jpg`).then((notHide)=>
+                const imgSizeSpec = forEachBtn.getAttribute("imgTag") ?? forEachBtn.innerText
+                checkImg(`https://i.ytimg.com/vi/${video_id}/${imgSizeSpec}.jpg`).then((notHide)=>
                 {
                     forEachBtn.hidden = !notHide;
                     if(notHide) e.parentNode.hidden = false;
                 });
-                forEachBtn.href = `https://i.ytimg.com/vi/${video_id}/${forEachBtn.getAttribute("imgTag")}.jpg`
+                forEachBtn.href = `https://i.ytimg.com/vi/${video_id}/${imgSizeSpec}.jpg`
             });
         });
     }
