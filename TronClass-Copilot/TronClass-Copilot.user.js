@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          TronClass Copilot
 // @namespace     Anong0u0
-// @version       0.0.11
+// @version       0.0.11.1
 // @description   Your best copilot for TronClass
 // @author        Anong0u0
 // @match         https://eclass.yuntech.edu.tw/*
@@ -326,9 +326,9 @@ waitElementLoad("#ngProgress",1,0,50).then((e)=>{
         if(lock==false && e.style.width=="100%")
         {
             lock = true
-            embedLink()
+            // embedLink()
             waitElementLoad("span[ng-bind='ui.duration|formatTime']").then(videoSpeedrun).catch(()=>{})
-            if(location.href.match(/course\/\d+/)) myStat()
+            // if(location.href.match(/course\/\d+/)) myStat()
         }
         else if (e.style.width=="0%") lock = false;
     }).observe(e, {attributes:true})
