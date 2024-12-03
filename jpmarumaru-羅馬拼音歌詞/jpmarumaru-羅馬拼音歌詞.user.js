@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name                jpmarumaru 羅馬拼音歌詞
 // @namespace           Anong0u0
-// @version             1.1
+// @version             1.1.1
 // @description         讓歌詞能以羅馬拼音形式出現
 // @author              Anong0u0
 // @match               *://www.marumaru-x.com/japanese-song/*
@@ -16,13 +16,13 @@
 // @license             MIT
 // ==/UserScript==
 
-const delay = (ms = 0) => new Promise((r)=>{setTimeout(r, ms)})
+const delay = (ms = 0) => new Promise((r)=>{setTimeout(r, ms)});
 (async ()=>
 {
-    while(typeof $player === 'undefined') await delay(10)
-    while($player?.lyrics?.length === 0) await delay(10)
+    while(typeof $player === 'undefined') await delay(10);
+    while($player?.lyrics?.length === 0) await delay(10);
 
-    const use_split = GM_getValue("use_split", true), songID = document.URL.split("/").pop()
+    const use_split = GM_getValue("use_split", true), songID = document.URL.split("/").pop();
 
     String.prototype.replaceRegex = function(k, v) { return this.replace(new RegExp(k, "gm"), v) }
     const ROMAJI_KANA_ARR = "xtsu=っ|ッ,shi=し|シ,chi=ち|チ,tsu=つ|ツ,ka=か|カ,ki=き|キ,ku=く|ク,ke=け|ケ,ko=こ|コ,ga=が|ガ,gi=ぎ|ギ,gu=ぐ|グ,ge=げ|ゲ,go=ご|ゴ,sa=さ|サ,su=す|ス,se=せ|セ,so=そ|ソ,za=ざ|ザ,ji=じ|ジ,zu=ず|ズ,ze=ぜ|ゼ,zo=ぞ|ゾ,ta=た|タ,te=て|テ,to=と|ト,da=だ|ダ,dzi=ぢ|ヂ,dzu=づ|ヅ,de=で|デ,do=ど|ド,na=な|ナ,ni=に|ニ,nu=ぬ|ヌ,ne=ね|ネ,no=の|ノ,ha=は|ハ,hi=ひ|ヒ,fu=ふ|フ,he=へ|ヘ,ho=ほ|ホ,pa=ぱ|パ,pi=ぴ|ピ,pu=ぷ|プ,pe=ぺ|ペ,po=ぽ|ポ,ba=ば|バ,bi=び|ビ,bu=ぶ|ブ,be=べ|ベ,bo=ぼ|ボ,ma=ま|マ,mi=み|ミ,mu=む|ム,me=め|メ,mo=も|モ,ra=ら|ラ,ri=り|リ,ru=る|ル,re=れ|レ,ro=ろ|ロ,wa=わ|ワ,wi=ゐ|ヰ,we=ゑ|ヱ,wo=を|ヲ,va=ゔぁ|ヴァ,vi=ゔぃ|ヴィ,ve=ゔぇ|ヴェ,vo=ゔぉ|ヴォ,vu=ゔ|ヴ,n=ん|ン,xa=ぁ|ァ,xi=ぃ|ィ,xu=ぅ|ゥ,xe=ぇ|ェ,xo=ぉ|ォ,xya=ゃ|ャ,xyu=ゅ|ュ,xyo=ょ|ョ,ya=や|ヤ,yu=ゆ|ユ,yo=よ|ヨ,a=あ|ア,i=い|イ,u=う|ウ,e=え|エ,o=お|オ,h=っ|ッ,-=ー".split(",").map((e) => e.split("="))
