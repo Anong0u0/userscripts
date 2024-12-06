@@ -1,18 +1,18 @@
 // ==UserScript==
-// @name           jpmarumaru 更改片源與播放延遲
+// @name           jpmarumaru 更換影片 與 歌詞播放延遲
 // @namespace      Anong0u0
-// @version        0.2.2
-// @description    更換翻唱歌曲、更精確校時
+// @version        0.3
+// @description    可更換 marumaru 片源為你指定的 youtube 影片，並且提供更精確的校時
 // @author         Anong0u0
-// @match          https://www.jpmarumaru.com/tw/*
-// @icon           https://www.google.com/s2/favicons?sz=64&domain=jpmarumaru.com
+// @match          https://www.marumaru-x.com/japanese-song/*
+// @icon           https://www.google.com/s2/favicons?sz=64&domain=marumaru-x.com
 // @grant          GM_setValue
 // @grant          GM_getValue
-// @grant          unsafeWindow
+// @run-at         document-start
 // @license        Beerware
 // ==/UserScript==
 
-const delay = (ms = 0) => {return new Promise((r)=>{setTimeout(r, ms)})}
+const delay = (ms = 0) => new Promise((r)=>{setTimeout(r, ms)})
 const waitElementLoad = (elementSelector, selectCount = 1, tryTimes = 1, interval = 0) =>
 {
     return new Promise(async (resolve, reject)=>
@@ -31,79 +31,55 @@ const waitElementLoad = (elementSelector, selectCount = 1, tryTimes = 1, interva
 }
 
 const id = GM_getValue("id", {})
-const songID = document.querySelector("#SongPK").textContent
-const ytid = document.querySelector("#VideoID").textContent
+const songID = document.URL.split("/").pop()
 
 // ===== 更改片源 ======
 
-if (songID in id) waitElementLoad("iframe#divVideo", 1, 0, 10).then((vid)=>{vid.src = vid.src.replace(ytid, id[songID])})
+if (songID in id) document.querySelectorAll("[data-video-id]").forEach((e)=>e.setAttribute("data-video-id", id[songID]))
+const oldLink = document.createElement("div")
+const linkArea = document.querySelector(".alert")
 
-const inp = document.createElement("input")
-const btn = document.createElement("button")
-
-btn.innerText = "確定"
-btn.style = "font-size: 12px"
-btn.hidden = true
-btn.onclick = () =>
+oldLink.innerHTML = linkArea.innerHTML
+oldLink.style.width = "max-content"
+linkArea.innerHTML=""
+linkArea.append(oldLink)
+if (songID in id)
 {
-    const t = GM_getValue("id", {})
-    switch(btn.innerText)
-    {
-        case "更改":
-            t[songID] = inp.value
-            break;
-        case "復原":
-            t[songID] = ytid
-            break;
-    }
-    GM_setValue("id", t)
+    oldLink.style["text-decoration"] = "line-through"
+    const newLink = document.createElement("div")
+    newLink.innerHTML = `替換影片：<a href="https://youtu.be/${id[songID]}" target="_blank">https://youtu.be/${id[songID]}</a>`
+    linkArea.append(newLink)
+}
+
+const button = document.createElement("div")
+button.style = "position: absolute;top: 0;width: 100%;height: 100%;display: flex;align-items: center;margin-left: 8px"
+button.innerHTML = `<button type="button" class="btn btn-dark ml-4"><i class="bi bi-arrow-repeat"></i>更換影片</button>`
+new ResizeObserver(() => {
+    const width = getComputedStyle(oldLink).width
+    button.style.left = width
+    button.style.width = `calc(100% - ${width})`
+}).observe(oldLink);
+linkArea.append(button)
+
+const origVid = oldLink.querySelector("a").href.split("/").pop()
+button.querySelector("button").onclick = ()=>
+{
+    const res = prompt(`請輸入欲替換的 Youtube影片 的 網址 或 ID\n此歌曲原始ID為: ${origVid}`, origVid)
+    if(!res) return;
+    const vid = res.length==11 ? res : res.match(/(?<=\/|v=)[A-Za-z0-9_\-]{11}/)
+    id[songID] = vid
+    if (vid == origVid) delete id[songID]
+    GM_setValue("id", id)
     location.reload()
 }
-
-inp.style = "margin-left: 16px;height: 16px;"
-inp.maxLength = 11
-inp.oninput = () =>
-{
-    const value = inp.value
-    if(value.length == 11 && ((value != ytid && value != id[songID]) || (value == ytid && id[songID] != ytid)))
-    {
-        btn.hidden = false
-        btn.innerText = "更改"
-    }
-    else btn.hidden = true
-}
-
-const head = document.querySelector("#header_meta")
-head.onmouseenter = () =>
-{
-    inp.style.width = "9em"
-    inp.value = id[songID] || ytid
-    if(inp.value != ytid)
-    {
-        btn.hidden = false
-        btn.innerText = "復原"
-    }
-}
-head.onmouseleave = () =>
-{
-    inp.style.width = "3em"
-    inp.value = id[songID] && id[songID] != ytid ? "已替換" : "未變更"
-    btn.hidden = true
-}
-head.onmouseleave()
-
-const ul = document.querySelector("#bread_crumb")
-ul.append(inp)
-ul.append(btn)
-
 
 // ===== 更改延遲 ======
 
 const delayNum = GM_getValue("delayNum", {})
-const div = document.createElement("div")
-div.hidden = true
-div.innerHTML = `
-<div class="dropdown-content delayInput">
+const delayDiv = document.createElement("div")
+delayDiv.hidden = true
+delayDiv.innerHTML = `
+<div class="dropdown-menu delayInput">
   <span class="minus x10"><<</span>
   <span class="minus x1"><</span>
   <div class="s"><input id="delayInput" type="number" value="${delayNum[songID] || 0}" step="0.1"></div>
@@ -117,11 +93,15 @@ div.innerHTML = `
     overflow:unset;
     min-width: unset;
     width: max-content;
-    left: -30px;
+    left: -90% !important;
+    top: 100% !important;
+    position: absolute;
+    z-index: 114514;
+    transform: unset !important;
 }
 
 .delayInput input {
-	font-size: 14px;
+	font-size: 1rem;
 	height: 34px;
 	background-color: #fff;
     border: none;
@@ -140,11 +120,13 @@ div.innerHTML = `
 .delayInput .s {display:inline}
 .delayInput .s::after {
     content: "s";
+    font-size: 0.8rem;
     float: left;
     text-align: center;
     line-height: 37px;
+    color: #888;
     background-color: #fff;
-    right: 69px;
+    right: 34%;
     position: absolute;
     height: 0;
 }
@@ -168,9 +150,8 @@ div.innerHTML = `
 }
 </style>
 `
-document.querySelector(":last-child > .dropdown").append(div)
 
-const delayInput = document.querySelector("#delayInput")
+const delayInput = delayDiv.querySelector("#delayInput")
 
 for(const np of ["minus", "plus"])
 {
@@ -178,62 +159,65 @@ for(const np of ["minus", "plus"])
     for(const multiple of ["x1", "x10"])
     {
         const multipleNum = multiple=="x10" ? 1 : 0.1
-        document.querySelector(`span.${np}.${multiple}`).onclick = () =>
+        delayDiv.querySelector(`span.${np}.${multiple}`).onclick = () =>
         {
             delayInput.value = (Number(delayInput.value) + npNum*multipleNum).toFixed(1)
-            delayInput.onchange()
+            delayInput.oninput()
         }
     }
 }
 
-Number.prototype.getTimeSpan = function()
+const timeStore = []
+delayInput.oninput = () =>
 {
-    const hours = String(Math.floor(this / 3600000)).padStart(2, '0');
-    const minutes = String(Math.floor((this % 3600000) / 60000)).padStart(2, '0');
-    const seconds = String(Math.floor((this % 60000) / 1000)).padStart(2, '0');
-    const ms = String((this % 1000)).padStart(3, '0');
-    return `${hours}:${minutes}:${seconds}:${ms}`;
-}
-const originStartTime = json.StartTime,
-      originEndTime = json.EndTime
-
-delayInput.onchange = () =>
-{
-    const t = GM_getValue("delayNum", {})
-    let value = Number(delayInput.value)
-    if (Number.isInteger(value)) {
-        delayInput.value = String(value)
-    }
-    if(value > 0)
+    const value = Number(delayInput.value)
+    if (Number.isInteger(value)) delayInput.value = String(value)
+    if (songID in id)
     {
-        json.StartTime = originStartTime.map((e)=>(new Date(`1970-1-1 ${e}+0`).getTime()+value*1000).getTimeSpan())
-        json.EndTime = originEndTime.map((e)=>(new Date(`1970-1-1 ${e}+0`).getTime()+value*1000).getTimeSpan())
-        unsafeWindow.LST = 0
+        $player.lyrics.forEach((e, i)=>
+        {
+            e.st = timeStore[i].st-value
+            e.et = timeStore[i].et-value
+        })
     }
     else
     {
-        json.StartTime = originStartTime
-        json.EndTime = originEndTime
-        unsafeWindow.LST = -value
+        $player.lyricsEarlyTime = value
     }
+    $player.stopLyrics()
+    $player.playLyrics()
+    const t = GM_getValue("delayNum", {})
     t[songID] = value
     GM_setValue("delayNum", t)
 }
-delayInput.onchange()
 
-const timeBtn = document.querySelector("div:last-child > .dropdown > .dropbtn")
-timeBtn.addEventListener("click", () =>
+(async ()=>
 {
-    div.hidden = !div.hidden
-})
-document.addEventListener("click", (e) =>
-{
-    if (!(div.contains(e.target) || timeBtn.contains(e.target))) {
-        div.hidden = true
-    }
-});
-document.querySelector("#LST").remove()
+    const timeBtns = [...await waitElementLoad("button.dropdown-toggle[data-original-title=歌詞提早設定]", 2, 0, 100)]
+    let lastBtn = null;
+    timeBtns.forEach((btn)=>btn.addEventListener("click", ()=>
+    {
+        btn.parentElement.append(delayDiv)
+        delayDiv.hidden = !delayDiv.hidden
+        if (lastBtn == btn) return
+        delayDiv.hidden = false
+        lastBtn = btn
+    }))
+    document.addEventListener("click", (e) =>
+    {
+        if (!(delayDiv.contains(e.target) || timeBtns.some((btn)=>btn.contains(e.target))))
+        {
+            delayDiv.hidden = true
+        }
+    });
+    document.querySelectorAll("button.dropdown-toggle[data-original-title=歌詞提早設定] ~ .dropdown-menu").forEach((e)=>e.remove());
 
+
+    while(typeof $player == 'undefined') await delay(100)
+    while($player?.lyrics?.length === 0) await delay(100);
+    $player.lyrics.forEach((e, i)=>{timeStore[i] = {st: e.st, et: e.et}})
+    delayInput.oninput()
+})()
 
 
 
