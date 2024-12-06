@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           marumaru 更換影片 與 歌詞播放延遲
 // @namespace      Anong0u0
-// @version        0.3.1
+// @version        0.3.2
 // @description    可更換 marumaru 片源為你指定的 youtube 影片，並且提供更精確的校時
 // @author         Anong0u0
 // @match          https://www.marumaru-x.com/*/*
@@ -66,7 +66,12 @@ button.querySelector("button").onclick = ()=>
 {
     const res = prompt(`請輸入欲替換的 Youtube影片 的 網址 或 ID\n此歌曲原始ID為: ${origVid}`, origVid)
     if(!res) return;
-    const vid = res.length==11 ? res : res.match(/(?<=\/|v=)[A-Za-z0-9_\-]{11}/)
+    const vid = res.length==11 ? res : res.match(/(?<=\/|v=)[A-Za-z0-9_\-]{11}/)?.[0]
+    if(!vid)
+    {
+        alert("youtube網址或ID錯誤，未替換")
+        return
+    }
     id[songID] = vid
     if (vid == origVid) delete id[songID]
     GM_setValue("id", id)
