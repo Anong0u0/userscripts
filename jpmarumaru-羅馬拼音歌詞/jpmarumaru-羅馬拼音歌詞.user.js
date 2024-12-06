@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name                jpmarumaru 羅馬拼音歌詞
 // @namespace           Anong0u0
-// @version             1.1.2
+// @version             1.1.3
 // @description         讓 marumaru 日文歌詞能以羅馬拼音形式出現
 // @author              Anong0u0
 // @match               *://www.marumaru-x.com/japanese-song/*
@@ -49,6 +49,18 @@ const delay = (ms = 0) => new Promise((r)=>{setTimeout(r, ms)});
         div.innerHTML = this
         return div.getKanaLyrics()
     }
+    Node.prototype.getNormalLyrics = function()
+    {
+        const temp = this.cloneNode(true)
+        temp.querySelectorAll(":is(rt,rtc,.ateji)").forEach(e => e.remove())
+        return temp.innerText
+    }
+    String.prototype.getNormalLyrics = function()
+    {
+        const div = document.createElement("div")
+        div.innerHTML = this
+        return div.getNormalLyrics()
+    }
 
     const css = document.createElement("style")
     css.innerHTML = `
@@ -63,16 +75,12 @@ const delay = (ms = 0) => new Promise((r)=>{setTimeout(r, ms)});
           lyrics2 = document.querySelector("#caption-style-1 .mr-lyrics-2"),
           romaji1 = [document.createElement("div"), document.createElement("div")],
           romaji2 = [document.createElement("div"), document.createElement("div")],
-          lyricsKana = $player.lyrics.map((e)=>e.kana),
-          lyricsNormal = $player.lyrics.map((e)=>e.normal)
+          lyricsNormal2Kana = {}
+    $player.lyrics.forEach((e)=>{lyricsNormal2Kana[e.normal] = e.kana})
     lyrics1.insertAdjacentElement("afterend", romaji1[0])
     lyrics2.insertAdjacentElement("afterend", romaji2[0])
     document.querySelector("#caption-style-2 .mr-lyrics-1").insertAdjacentElement("afterend", romaji1[1])
     document.querySelector("#caption-style-2 .mr-lyrics-2").insertAdjacentElement("afterend", romaji2[1])
-
-    const getRomaji = (lyric)=> use_split && lyric in lyricsSplited
-    ? lyricsSplited[lyric].toRomaji()
-    : lyric.toRomaji();
 
     new MutationObserver((e) =>
     {
@@ -80,27 +88,21 @@ const delay = (ms = 0) => new Promise((r)=>{setTimeout(r, ms)});
         {
             if (ele.type == "attributes")
             {
-                romaji1.forEach((e)=>e.style.color = lyrics1.style.color)
-                romaji2.forEach((e)=>e.style.color = lyrics2.style.color)
+                romaji1.forEach((e)=>{e.style.color = lyrics1.style.color})
+                romaji2.forEach((e)=>{e.style.color = lyrics2.style.color})
             }
             else if (ele.addedNodes.length != 0 && ele.target.className.match(/mr-lyrics-\d/))
             {
                 ele = ele.target
-                if (lyricsStore[ele.className] != ele.innerText)
-                {
-                    lyricsStore[ele.className] = ele.innerText
+                if (lyricsStore[ele.className] == ele.innerText) return;
+                lyricsStore[ele.className] = ele.innerText
 
-                    const ly = ele.getKanaLyrics()
-                    let rmj = getRomaji(ly)
-                    if(rmj.match(/[^\u0000-\u4000\uf000-\uffff]/))
-                    {
-                        const nly = lyricsKana[lyricsNormal.indexOf(ly)].getKanaLyrics()
-                        rmj = getRomaji(nly)
-                    }
+                let ly = ele.getNormalLyrics()
+                if (ly in lyricsNormal2Kana) ly = lyricsNormal2Kana[ly]
+                const rmj = use_split ? lyricsSplited[ly].toRomaji() : ly.toRomaji();
 
-                    if (ele.className.includes("mr-lyrics-1")) romaji1.forEach((e)=>e.innerText = rmj)
-                    else romaji2.forEach((e)=>e.innerText = rmj)
-                }
+                if (ele.className.includes("mr-lyrics-1")) romaji1.forEach((e)=>{e.innerText = rmj})
+                else romaji2.forEach((e)=>{e.innerText = rmj})
             }
         })
     }).observe(document.querySelector("div#caption-style-1"),
@@ -113,9 +115,9 @@ const delay = (ms = 0) => new Promise((r)=>{setTimeout(r, ms)});
 
 
     GM_registerMenuCommand(`${use_split?"關閉":"開啟"}日文分詞`, ()=>
-                           {
+    {
         GM.setValue("use_split", !use_split).then(async ()=>
-                                                  {
+        {
             if(use_split && confirm(`已關閉日文分詞，是否刪除分詞字典與分詞快取?`))
             {
                 indexedDB.deleteDatabase("naist-jdic");
@@ -403,16 +405,18 @@ const delay = (ms = 0) => new Promise((r)=>{setTimeout(r, ms)});
 
     const splitLyrics = async () =>
     {
-        const total = lyricsKana.length
+        const lyricsKana2Ateji = {}
+        $player.lyrics.map((e)=>{lyricsKana2Ateji[e.kana] = e.ateji})
+        const total = Object.keys(lyricsKana2Ateji).length
         lyricsSplited = GM_getValue(songID, {})
         let now = 0
         tip.innerText = `分詞中(${now}/${total})...`
-        for(let ly of lyricsKana)
+        for(const kana in lyricsKana2Ateji)
         {
             now++
-            ly = ly.getKanaLyrics()
-            if(ly in lyricsSplited) continue
-            lyricsSplited[ly] = await ly.mecabSplit()
+            const ateji = lyricsKana2Ateji[kana].getKanaLyrics()
+            if(ateji in lyricsSplited) continue
+            lyricsSplited[kana] = await ateji.mecabSplit()
             tip.innerText = `分詞中(${now}/${total})...`
             GM.setValue(songID, lyricsSplited)
         }
