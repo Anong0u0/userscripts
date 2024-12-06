@@ -1,10 +1,10 @@
 // ==UserScript==
-// @name           jpmarumaru 更換影片 與 歌詞播放延遲
+// @name           marumaru 更換影片 與 歌詞播放延遲
 // @namespace      Anong0u0
-// @version        0.3
+// @version        0.3.1
 // @description    可更換 marumaru 片源為你指定的 youtube 影片，並且提供更精確的校時
 // @author         Anong0u0
-// @match          https://www.marumaru-x.com/japanese-song/*
+// @match          https://www.marumaru-x.com/*/*
 // @icon           https://www.google.com/s2/favicons?sz=64&domain=marumaru-x.com
 // @grant          GM_setValue
 // @grant          GM_getValue
