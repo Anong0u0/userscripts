@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name                jpmarumaru 羅馬拼音歌詞
 // @namespace           Anong0u0
-// @version             1.1.1
-// @description         讓歌詞能以羅馬拼音形式出現
+// @version             1.1.2
+// @description         讓 marumaru 日文歌詞能以羅馬拼音形式出現
 // @author              Anong0u0
 // @match               *://www.marumaru-x.com/japanese-song/*
 // @icon                https://www.google.com/s2/favicons?sz=64&domain=marumaru-x.com
