@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name                jpmarumaru 羅馬拼音歌詞
 // @namespace           Anong0u0
-// @version             1.1.3
+// @version             1.1.4
 // @description         讓 marumaru 日文歌詞能以羅馬拼音形式出現
 // @author              Anong0u0
 // @match               *://www.marumaru-x.com/japanese-song/*
@@ -75,7 +75,9 @@ const delay = (ms = 0) => new Promise((r)=>{setTimeout(r, ms)});
           lyrics2 = document.querySelector("#caption-style-1 .mr-lyrics-2"),
           romaji1 = [document.createElement("div"), document.createElement("div")],
           romaji2 = [document.createElement("div"), document.createElement("div")],
-          lyricsNormal2Kana = {}
+          lyricsNormal2Kana = {},
+          lyricsKana2Ateji = {}
+    $player.lyrics.forEach((e)=>{lyricsKana2Ateji[e.kana] = e.ateji.getKanaLyrics()})
     $player.lyrics.forEach((e)=>{lyricsNormal2Kana[e.normal] = e.kana})
     lyrics1.insertAdjacentElement("afterend", romaji1[0])
     lyrics2.insertAdjacentElement("afterend", romaji2[0])
@@ -99,7 +101,7 @@ const delay = (ms = 0) => new Promise((r)=>{setTimeout(r, ms)});
 
                 let ly = ele.getNormalLyrics()
                 if (ly in lyricsNormal2Kana) ly = lyricsNormal2Kana[ly]
-                const rmj = use_split ? lyricsSplited[ly].toRomaji() : ly.toRomaji();
+                const rmj = (use_split ? lyricsSplited[ly] : lyricsKana2Ateji[ly]).toRomaji();
 
                 if (ele.className.includes("mr-lyrics-1")) romaji1.forEach((e)=>{e.innerText = rmj})
                 else romaji2.forEach((e)=>{e.innerText = rmj})
@@ -405,16 +407,13 @@ const delay = (ms = 0) => new Promise((r)=>{setTimeout(r, ms)});
 
     const splitLyrics = async () =>
     {
-        const lyricsKana2Ateji = {}
-        $player.lyrics.map((e)=>{lyricsKana2Ateji[e.kana] = e.ateji})
         const total = Object.keys(lyricsKana2Ateji).length
         lyricsSplited = GM_getValue(songID, {})
         let now = 0
-        tip.innerText = `分詞中(${now}/${total})...`
         for(const kana in lyricsKana2Ateji)
         {
             now++
-            const ateji = lyricsKana2Ateji[kana].getKanaLyrics()
+            const ateji = lyricsKana2Ateji[kana]
             if(ateji in lyricsSplited) continue
             lyricsSplited[kana] = await ateji.mecabSplit()
             tip.innerText = `分詞中(${now}/${total})...`
