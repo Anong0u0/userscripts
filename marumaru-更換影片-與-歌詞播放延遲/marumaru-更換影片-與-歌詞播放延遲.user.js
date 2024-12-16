@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           marumaru 更換影片 與 歌詞播放延遲
 // @namespace      Anong0u0
-// @version        0.3.2
+// @version        0.3.3
 // @description    可更換 marumaru 片源為你指定的 youtube 影片，並且提供更精確的校時
 // @author         Anong0u0
 // @match          https://www.marumaru-x.com/*/*
@@ -37,16 +37,17 @@ const songID = document.URL.split("/").pop()
 
 if (songID in id) document.querySelectorAll("[data-video-id]").forEach((e)=>e.setAttribute("data-video-id", id[songID]))
 const oldLink = document.createElement("div")
+const newLink = document.createElement("div")
 const linkArea = document.querySelector(".alert")
 
 oldLink.innerHTML = linkArea.innerHTML
 oldLink.style.width = "max-content"
+newLink.style.width = "max-content"
 linkArea.innerHTML=""
 linkArea.append(oldLink)
 if (songID in id)
 {
     oldLink.style["text-decoration"] = "line-through"
-    const newLink = document.createElement("div")
     newLink.innerHTML = `替換影片：<a href="https://youtu.be/${id[songID]}" target="_blank">https://youtu.be/${id[songID]}</a>`
     linkArea.append(newLink)
 }
@@ -55,7 +56,7 @@ const button = document.createElement("div")
 button.style = "position: absolute;top: 0;width: 100%;height: 100%;display: flex;align-items: center;margin-left: 8px"
 button.innerHTML = `<button type="button" class="btn btn-dark ml-4"><i class="bi bi-arrow-repeat"></i>更換影片</button>`
 new ResizeObserver(() => {
-    const width = getComputedStyle(oldLink).width
+    const width = Math.max(getComputedStyle(oldLink).width.match(/[\d.]+/), getComputedStyle(newLink).width.match(/[\d.]+/)) + "px"
     button.style.left = width
     button.style.width = `calc(100% - ${width})`
 }).observe(oldLink);
