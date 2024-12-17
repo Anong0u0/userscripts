@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name                jpmarumaru 羅馬拼音歌詞
 // @namespace           Anong0u0
-// @version             1.1.4
+// @version             1.1.5
 // @description         讓 marumaru 日文歌詞能以羅馬拼音形式出現
 // @author              Anong0u0
 // @match               *://www.marumaru-x.com/japanese-song/*
@@ -77,8 +77,11 @@ const delay = (ms = 0) => new Promise((r)=>{setTimeout(r, ms)});
           romaji2 = [document.createElement("div"), document.createElement("div")],
           lyricsNormal2Kana = {},
           lyricsKana2Ateji = {}
-    $player.lyrics.forEach((e)=>{lyricsKana2Ateji[e.kana] = e.ateji.getKanaLyrics()})
-    $player.lyrics.forEach((e)=>{lyricsNormal2Kana[e.normal] = e.kana})
+    $player.lyrics.forEach((e)=>
+    {
+        lyricsKana2Ateji[e.kana] = e.ateji.getKanaLyrics()
+        lyricsNormal2Kana[e.normal] = e.kana
+    })
     lyrics1.insertAdjacentElement("afterend", romaji1[0])
     lyrics2.insertAdjacentElement("afterend", romaji2[0])
     document.querySelector("#caption-style-2 .mr-lyrics-1").insertAdjacentElement("afterend", romaji1[1])
@@ -137,13 +140,14 @@ const delay = (ms = 0) => new Promise((r)=>{setTimeout(r, ms)});
     document.querySelector("#mr-toolbar").style["align-items"] = "center"
 
 
-    const requests = ({ method, url, data = null, headers = {}, type = "" }) => {
+    const requests = ({ method, url, data = null, headers = {}, type = "stream" }) => {
         return new Promise((resolve) => {
             GM_xmlhttpRequest({
                 method: method,
                 url: url,
                 headers: headers,
                 responseType: type,
+                overrideMimeType: "text/javascript",
                 data: data,
                 onload: resolve
             });
@@ -503,17 +507,21 @@ const delay = (ms = 0) => new Promise((r)=>{setTimeout(r, ms)});
     });
     }
     `
-        const worker = new Worker(URL.createObjectURL(new Blob([workerContent], { type: 'application/javascript' })));
+        const worker = new Worker(URL.createObjectURL(new Blob([workerContent], { type: 'text/javascript' })));
 
         const bin = URL.createObjectURL((await requests({ method: "get", url: "https://raw.githubusercontent.com/Anong0u0/MeCabJS/master/naist-jdic.matrix.bin.gz", type: "blob" })).response),
             tsv = URL.createObjectURL((await requests({ method: "get", url: "https://raw.githubusercontent.com/Anong0u0/MeCabJS/master/naist-jdic.min.tsv.gz", type: "blob" })).response),
             gunzip = URL.createObjectURL((await requests({ method: "get", url: "https://raw.githubusercontent.com/Anong0u0/MeCabJS/master/gunzip.min.js", type: "blob" })).response)
 
+        let tipMsg = null;
         worker.onmessage = e => {
             e = e.data
             if(e.state == "processing")
             {
-                tip.innerText = `整理字典中(${(e.now/e.total*100).toFixed(0)}%)...`
+                const t = `整理字典中(${(e.now/e.total*100).toFixed(0)}%)...`
+                if(tipMsg == t) return
+                tipMsg = t
+                tip.innerText = t
                 return;
             }
             worker.terminate();
@@ -536,6 +544,6 @@ const delay = (ms = 0) => new Promise((r)=>{setTimeout(r, ms)});
             alert("羅馬拼音腳本執行錯誤");
             worker.terminate()
         }
-        worker.postMessage({ bin: bin, tsv: tsv, gunzip: gunzip });
+        worker.postMessage({ bin, tsv, gunzip });
     }
 })()
