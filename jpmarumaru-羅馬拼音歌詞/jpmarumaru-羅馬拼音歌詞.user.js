@@ -4,7 +4,7 @@
 // @version             1.1.5
 // @description         讓 marumaru 日文歌詞能以羅馬拼音形式出現
 // @author              Anong0u0
-// @match               *://www.marumaru-x.com/japanese-song/*
+// @match               *://www.marumaru-x.com/japanese-song/play-*
 // @icon                https://www.google.com/s2/favicons?sz=64&domain=marumaru-x.com
 // @grant               GM_xmlhttpRequest
 // @grant               GM_registerMenuCommand
