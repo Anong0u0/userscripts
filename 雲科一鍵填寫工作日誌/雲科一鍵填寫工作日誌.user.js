@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          雲科一鍵填寫工作日誌
 // @namespace     Anong0u0
-// @version       2.0
+// @version       2.0.1
 // @description   😎輕鬆一鍵自動填寫
 // @author        Anong0u0
 // @match         *://*/*
@@ -76,12 +76,6 @@ new Promise((resolve) => {
         onload: resolve
     });
 });
-
-document.a = GM_XHR;
-document.b = async ()=>{
-    await checkIsLogin()
-    iziToastProxy.success({message:"好耶"})
-}
 
 const checkIsLogin = () =>
 new Promise(async (r) => {
