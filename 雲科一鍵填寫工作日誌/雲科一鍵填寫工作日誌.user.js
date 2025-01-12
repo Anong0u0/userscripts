@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          雲科一鍵填寫工作日誌
 // @namespace     Anong0u0
-// @version       2.0.2
+// @version       2.0.3
 // @description   😎輕鬆一鍵自動填寫
 // @author        Anong0u0
 // @match         *://*/*
@@ -295,8 +295,8 @@ const getWorkContent = async (planName) =>
             while(remain>0)
             {
                 const t = Math.min(remain, 4)
-                const s = new Date(start+offset*3600000-Math.floor((Math.random()*5))*60000).toLocaleTimeString("sv").slice(0,-3),
-                      e = new Date(start+(t+offset)*3600000+Math.floor((Math.random()*5))*60000).toLocaleTimeString("sv").slice(0,-3)
+                const s = new Date(start+offset*3600000-Math.ceil((Math.random()*5))*60000).toLocaleTimeString("sv").slice(0,-3),
+                      e = new Date(start+(t+offset)*3600000+Math.ceil((Math.random()*5))*60000).toLocaleTimeString("sv").slice(0,-3)
                 remain -= t
                 offset += t
                 if(t==4)
