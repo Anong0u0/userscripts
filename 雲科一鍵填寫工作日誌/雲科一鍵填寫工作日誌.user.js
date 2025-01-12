@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          雲科一鍵填寫工作日誌
 // @namespace     Anong0u0
-// @version       2.0.4
+// @version       2.0.5
 // @description   😎輕鬆一鍵自動填寫
 // @author        Anong0u0
 // @match         *://*/*
@@ -131,7 +131,6 @@ const getWorkContent = async (planName) =>
         for (const work of workQueue)
         {
             const {state, planName, date, start, end, hour, desc} = work
-            console.log(work, work.state !== workState.waiting, new Date() < new Date(date)+300000)
             if(work.state !== workState.waiting || new Date() < Number(new Date(date))+300000) continue;
             await checkIsLogin()
             const body = `DateContract=${date.replace(/\//g,"%2F")}%2C${(await getWorkContent(planName))?.id}&`+
@@ -289,7 +288,7 @@ const getWorkContent = async (planName) =>
         autoFillForm.innerHTML = `
             <style>td>input {width:100% !important}</style>
             <div class="dataTables_wrapper form-inline dt-bootstrap no-footer" style="padding-bottom:16px">
-                <h4><b>自動填寫佇列💌</b></h4>
+                <h4><b>自動填寫佇列📬</b></h4>
                 <table class="table table-striped table-bordered table-hover dataTable no-footer dtr-inline">
                     <thead>
                         <tr>
