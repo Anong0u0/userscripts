@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          雲科一鍵填寫工作日誌
 // @namespace     Anong0u0
-// @version       2.0.1
+// @version       2.0.2
 // @description   😎輕鬆一鍵自動填寫
 // @author        Anong0u0
 // @match         *://*/*
@@ -132,7 +132,7 @@ const getWorkContent = async (planName) =>
         for (const work of workQueue)
         {
             const {state, planName, date, start, end, hour, desc} = work
-            if(work.state !== workState.waiting || new Date() < new Date(date)+300000) continue;
+            if(work.state !== workState.waiting || new Date() > new Date(date)+300000) continue;
             await checkIsLogin()
             const body = `DateContract=${date.replace(/\//g,"%2F")}%2C${(await getWorkContent(planName))?.id}&`+
                   `StartHour=${Number(start.split(":")[0])}&StartMin=${Number(start.split(":")[1])}&`+
@@ -295,8 +295,8 @@ const getWorkContent = async (planName) =>
             while(remain>0)
             {
                 const t = Math.min(remain, 4)
-                const s = new Date(start+offset*3600000).toLocaleTimeString("sv").slice(0,-3),
-                      e = new Date(start+(t+offset)*3600000).toLocaleTimeString("sv").slice(0,-3)
+                const s = new Date(start+offset*3600000-Math.floor((Math.random()*5))*60000).toLocaleTimeString("sv").slice(0,-3),
+                      e = new Date(start+(t+offset)*3600000+Math.floor((Math.random()*5))*60000).toLocaleTimeString("sv").slice(0,-3)
                 remain -= t
                 offset += t
                 if(t==4)
