@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          雲科一鍵填寫工作日誌
 // @namespace     Anong0u0
-// @version       2.0.3
+// @version       2.0.4
 // @description   😎輕鬆一鍵自動填寫
 // @author        Anong0u0
 // @match         *://*/*
@@ -59,7 +59,6 @@ const iziToastProxy = new Proxy(iziToast, {
     if (typeof originalProperty !== 'function') return originalProperty
 
     return (...args) => {
-      console.log(`[Before] Calling iziToast.${propKey}`);
       document.head.append(iziToastCSS)
       return Reflect.apply(originalProperty, target, args);
     };
@@ -132,7 +131,8 @@ const getWorkContent = async (planName) =>
         for (const work of workQueue)
         {
             const {state, planName, date, start, end, hour, desc} = work
-            if(work.state !== workState.waiting || new Date() > new Date(date)+300000) continue;
+            console.log(work, work.state !== workState.waiting, new Date() < new Date(date)+300000)
+            if(work.state !== workState.waiting || new Date() < Number(new Date(date))+300000) continue;
             await checkIsLogin()
             const body = `DateContract=${date.replace(/\//g,"%2F")}%2C${(await getWorkContent(planName))?.id}&`+
                   `StartHour=${Number(start.split(":")[0])}&StartMin=${Number(start.split(":")[1])}&`+
@@ -261,16 +261,61 @@ const getWorkContent = async (planName) =>
     controlState.change(controlState.none);
     if (controlState.value.is(controlState.checkLogin)) window.close()
 
-    const btn = document.createElement("input"), YM = new Date().toLocaleDateString("en-za").slice(0,-3)
+    const btn = document.createElement("input"),
+          YM = new Date().toLocaleDateString("en-za").slice(0,-3),
+          autoFillForm = document.createElement("div")
     btn.type = "button"
     btn.value = `😎一鍵填寫 ${YM} 工作日誌`
     btn.className = "btn btn-success"
     const footer = document.querySelector(".panel-footer")
     footer.append(btn)
+    const initAutoFillForm = () =>
+    {
+        const tableText = workQueue.map(work =>
+        {
+            const { state, planName, date, start, end, hour, desc, errorMessage, fillTime } = work;
+            return `
+              <tr>
+                <td>${state}${state === workState.error ? "，原因：" + errorMessage : ""}</td>
+                <td>${state !== workState.waiting ? fillTime : "-"}</td>
+                <td>${planName}</td>
+                <td>${date}</td>
+                <td>${start}-${end}</td>
+                <td>${hour}</td>
+                <td>${desc}</td>
+              </tr>`;
+        }).join("");
+
+        autoFillForm.innerHTML = `
+            <style>td>input {width:100% !important}</style>
+            <div class="dataTables_wrapper form-inline dt-bootstrap no-footer" style="padding-bottom:16px">
+                <h4><b>自動填寫佇列💌</b></h4>
+                <table class="table table-striped table-bordered table-hover dataTable no-footer dtr-inline">
+                    <thead>
+                        <tr>
+                            <th>狀態</th>
+                            <th>填寫時間</th>
+                            <th>計畫</th>
+                            <th>工作日期</th>
+                            <th>工作期間</th>
+                            <th>時數</th>
+                            <th>工作內容</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${tableText}
+                    </tbody>
+                </table>
+            </div>`
+    }
+    initAutoFillForm()
+    document.querySelector(":is(form[action='/workstudy/StudWorkRecord/ApplyAction'],#page-wrapper > :last-child)").insertAdjacentElement("afterend", autoFillForm)
+
     btn.onclick = async () =>
     {
         btn.value = "🔄載入資料中..."
         btn.disabled = true
+        autoFillForm.hidden = true
         const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
         const monthEnd = new Date(new Date().getFullYear(), new Date().getMonth()+1, 1);
         let allWork = (await fetch("/workstudy/Stud/CalendarData").then((e)=>e.json())).filter((e)=>(!e.backgroundColor || e.title.indexOf("月保:")===0) && new Date(e.start)>monthStart && new Date(e.start)<monthEnd)
@@ -411,6 +456,8 @@ const getWorkContent = async (planName) =>
                 const [planName, date, start, end, hour, desc] = [...tr.querySelectorAll("td")].map((e)=>e.innerText || e.querySelector("input")?.value)
                 workQueue.push({state: workState.waiting, planName, date, start, end, hour, desc})
             })
+            initAutoFillForm()
+            autoFillForm.hidden = false
             GM_setValue("workQueueTimeout", monthEnd.getTime())
             GM_setValue("workQueue", workQueue)
         }
@@ -435,45 +482,6 @@ const getWorkContent = async (planName) =>
             btn.value = "😎填寫完成"
         }
     }
-
-    const tableText = workQueue.map(work =>
-    {
-        const { state, planName, date, start, end, hour, desc, errorMessage, fillTime } = work;
-        return `
-          <tr>
-            <td>${state}${state === workState.error ? "，原因：" + errorMessage : ""}</td>
-            <td>${state !== workState.waiting ? fillTime : "-"}</td>
-            <td>${planName}</td>
-            <td>${date}</td>
-            <td>${start}-${end}</td>
-            <td>${hour}</td>
-            <td>${desc}</td>
-          </tr>`;
-    }).join("");
-
-    const autoFillForm = document.createElement("div")
-    autoFillForm.innerHTML = `
-        <style>td>input {width:100% !important}</style>
-        <div class="dataTables_wrapper form-inline dt-bootstrap no-footer" style="padding-bottom:16px">
-            <h4><b>自動填寫佇列💌</b></h4>
-            <table class="table table-striped table-bordered table-hover dataTable no-footer dtr-inline">
-                <thead>
-                    <tr>
-                        <th>狀態</th>
-                        <th>填寫時間</th>
-                        <th>計畫</th>
-                        <th>工作日期</th>
-                        <th>工作期間</th>
-                        <th>時數</th>
-                        <th>工作內容</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${tableText}
-                </tbody>
-            </table>
-        </div>`
-    document.querySelector(":is(form[action='/workstudy/StudWorkRecord/ApplyAction'],#page-wrapper > :last-child)").insertAdjacentElement("afterend", autoFillForm)
 
     console.log("it's works!")
 })()
