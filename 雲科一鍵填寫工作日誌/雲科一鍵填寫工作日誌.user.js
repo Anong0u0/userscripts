@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          雲科一鍵填寫工作日誌
 // @namespace     Anong0u0
-// @version       2.0.5
+// @version       2.0.6
 // @description   😎輕鬆一鍵自動填寫
 // @author        Anong0u0
 // @match         *://*/*
@@ -91,7 +91,11 @@ new Promise(async (r) => {
 const getWorkContent = async (planName) =>
 {
     const t = GM_getValue(planName)
-    if(t) return t
+    if(t)
+    {
+        if(!("timeout" in t) || t.timeout < Date.now()) GM_deleteValue(planName)
+        else return t
+    }
 
     await checkIsLogin()
     const workListHTML = (await GM_XHR("GET", `/workstudy/StudWorkRecord/ContractList?date=${new Date(new Date().getFullYear(), new Date().getMonth(), 1).toLocaleDateString("ja").replace(/\//g,"%2F")}`)).responseXML,
@@ -110,7 +114,7 @@ const getWorkContent = async (planName) =>
         const pn = workList[2],
         workID = workList[8]
 
-        GM_setValue(pn, {id:workID, desc:workInfo[pn]})
+        GM_setValue(pn, {id:workID, desc:workInfo[pn], timeout: new Date(new Date().getFullYear(), new Date().getMonth()+1, 1).getTime()})
     }
     return GM_getValue(planName)
 }
@@ -118,7 +122,7 @@ const getWorkContent = async (planName) =>
 (() =>
 {
     const workQueue = GM_getValue("workQueue", []);
-    if(GM_getValue("workQueueTimeout") < new Date())
+    if(GM_getValue("workQueueTimeout") < Date.now())
     {
         workQueue.length = 0
         GM_setValue("workQueue", [])
@@ -131,7 +135,7 @@ const getWorkContent = async (planName) =>
         for (const work of workQueue)
         {
             const {state, planName, date, start, end, hour, desc} = work
-            if(work.state !== workState.waiting || new Date() < Number(new Date(date))+300000) continue;
+            if(work.state !== workState.waiting || Date.now() < Number(new Date(date))+300000) continue;
             await checkIsLogin()
             const body = `DateContract=${date.replace(/\//g,"%2F")}%2C${(await getWorkContent(planName))?.id}&`+
                   `StartHour=${Number(start.split(":")[0])}&StartMin=${Number(start.split(":")[1])}&`+
@@ -181,7 +185,7 @@ const getWorkContent = async (planName) =>
         }
     })()
 
-    if (workQueue.length < 1 && controlState.value.is(controlState.none) && new Date()>GM_getValue("dont_notify",0)) {
+    if (workQueue.length < 1 && controlState.value.is(controlState.none) && Date.now() > GM_getValue("dont_notify",0)) {
         const warning = {
             title: "[雲科工作日誌]",
             message: "本月未設置自動填寫佇列，是否前往設置？",
