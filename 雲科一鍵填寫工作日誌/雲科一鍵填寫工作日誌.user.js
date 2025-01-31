@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          雲科一鍵填寫工作日誌
 // @namespace     Anong0u0
-// @version       2.0.6
+// @version       2.0.7
 // @description   😎輕鬆一鍵自動填寫
 // @author        Anong0u0
 // @match         *://*/*
@@ -205,6 +205,19 @@ const getWorkContent = async (planName) =>
                 [
                     "<button style='background-color:#BBB'>關閉</button>",
                     (instance, toast) => instance.hide({}, `#${toast.id}`)
+                ],
+                [
+                    "<button style='background-color:lightblue'>延後一天提醒</button>",
+                    (instance, toast) => {
+                        instance.hide({}, `#${toast.id}`)
+                        GM_setValue("dont_notify", new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()+1).getTime())
+                        iziToastProxy.info({
+                            title: "[雲科工作日誌]",
+                            message: "延後至明天提醒✅",
+                            position: "center",
+                            drag: false,
+                        });
+                    }
                 ],
                 [
                     "<button style='background-color:Salmon'>本月不再提醒</button>",
