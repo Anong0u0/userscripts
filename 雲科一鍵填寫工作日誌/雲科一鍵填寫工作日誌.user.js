@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          雲科一鍵填寫工作日誌
 // @namespace     Anong0u0
-// @version       2.0.7
+// @version       2.0.8
 // @description   😎輕鬆一鍵自動填寫
 // @author        Anong0u0
 // @match         *://*/*
@@ -47,7 +47,7 @@ const workState = Enum({
     error: "❌填寫錯誤"
 })
 
-const FILL_WORK_URL = "https://webapp.yuntech.edu.tw/workstudy/StudWorkRecord/ContractList?date=1%2F1";
+const FILL_WORK_URL = `https://webapp.yuntech.edu.tw/workstudy/StudWorkRecord/ContractList?date=${new Date().getMonth()+1}%2F1`;
 
 const iziToastCSS = document.createElement("link")
 iziToastCSS.rel="stylesheet"
