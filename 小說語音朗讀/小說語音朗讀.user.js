@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         天天看小說-語音朗讀
 // @namespace    Anong0u0
-// @version      2025-02-26
+// @version      2025-02-27
 // @description  小說朗讀腳本，支援朗讀控制與句子點擊切換
 // @author       Anong0u0
 // @match        https://*.wa01.com/novel/pagea/*.html
@@ -78,6 +78,14 @@ document.sc = {
                 p.addEventListener("click", () => this.speakSpecific(index));
             });
 
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "ArrowLeft" && this.speechIndex > 0) {
+                    this.speakSpecific(this.speechIndex - 1);
+                } else if (e.key === "ArrowRight" && this.speechIndex < this.pElements.length - 1) {
+                    this.speakSpecific(this.speechIndex + 1);
+                }
+            });
+
             this.speechIndex = 0;
             this.speechPaused = false;
             this.speakNext();
@@ -140,23 +148,33 @@ const navigateChapter = (offset) => {
 }
 
 const buttons = [
-    { icon: "⏮", action: () => navigateChapter(-1) },
+    { icon: "⏮", action: () => navigateChapter(-1), tip: "上一章" },
+    { icon: "▲", action: () => {
+        if (document.sc.speechIndex > 0) {
+            document.sc.speakSpecific(document.sc.speechIndex - 1);
+        }
+    }, tip: "上一句" },
     { icon: "⏸", action: (e) => {
-        document.sc.toggleSpeech(".content")
-        e.target.innerText = e.target.innerText === "⏸" ? "▶" : "⏸"
-    } },
-    { icon: "⏭", action: () => navigateChapter(1) },
+        document.sc.toggleSpeech(".content");
+        e.target.innerText = e.target.innerText === "⏸" ? "▶" : "⏸";
+    }, tip: "播放/暫停" },
+    { icon: "▼", action: () => {
+        if (document.sc.speechIndex < document.sc.pElements.length - 1) {
+            document.sc.speakSpecific(document.sc.speechIndex + 1);
+        }
+    }, tip: "下一句" },
+    { icon: "⏭", action: () => navigateChapter(1), tip: "下一章" },
     { icon: "♿", sliderAction: (value) => {
         document.sc.speechRate = value;
         GM_setValue("speechRate", value);
-    }, min: 1, max: 10 },
+    }, min: 1, max: 10, tip: "語速" },
     { icon: "🔊", sliderAction: (value) => {
         document.sc.speechVolume = value / 100;
         GM_setValue("speechVolume", document.sc.speechVolume);
-    }, min: 0, max: 100 }
+    }, min: 0, max: 100, tip: "音量" }
 ];
 
-buttons.forEach(({ icon, action, sliderAction, min, max }) => {
+buttons.forEach(({ icon, action, sliderAction, min, max, tip }) => {
     const buttonContainer = document.createElement("div");
     buttonContainer.style.position = "relative";
 
@@ -164,6 +182,7 @@ buttons.forEach(({ icon, action, sliderAction, min, max }) => {
     button.className = "tts-button";
     button.innerText = icon;
     button.onclick = action;
+    if (tip) button.title = tip;
 
     buttonContainer.appendChild(button);
 
@@ -204,3 +223,7 @@ buttons.forEach(({ icon, action, sliderAction, min, max }) => {
 document.body.appendChild(controlPanel);
 
 setTimeout(() => { speechSynthesis.cancel(); document.sc.toggleSpeech(".content"); }, 200);
+
+
+
+
