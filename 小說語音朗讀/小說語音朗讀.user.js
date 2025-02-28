@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         天天看小說-語音朗讀
 // @namespace    Anong0u0
-// @version      2025-02-27
+// @version      2025-03-01
 // @description  小說朗讀腳本，支援朗讀控制與句子點擊切換
 // @author       Anong0u0
 // @match        https://*.wa01.com/novel/pagea/*.html
@@ -53,6 +53,8 @@ style.textContent = `
 `;
 document.body.append(style);
 
+let toggleBtn;
+
 document.sc = {
     speechIndex: 0,
     speechPaused: false,
@@ -79,10 +81,13 @@ document.sc = {
             });
 
             document.addEventListener("keydown", (e) => {
-                if (e.key === "ArrowLeft" && this.speechIndex > 0) {
+                if (e.code === "ArrowLeft" && this.speechIndex > 0) {
                     this.speakSpecific(this.speechIndex - 1);
-                } else if (e.key === "ArrowRight" && this.speechIndex < this.pElements.length - 1) {
+                } else if (e.code === "ArrowRight" && this.speechIndex < this.pElements.length - 1) {
                     this.speakSpecific(this.speechIndex + 1);
+                } else if (e.code === "Space") {
+                    e.preventDefault();
+                    this.toggleSpeech();
                 }
             });
 
@@ -93,9 +98,13 @@ document.sc = {
             if (this.speechPaused) {
                 this.speechPaused = false;
                 this.speakNext();
+                toggleBtn.innerText ="⏸";
+                toggleBtn.style = "background-color: lightcoral";
             } else {
                 this.speechPaused = true;
                 speechSynthesis.cancel();
+                toggleBtn.innerText = "▶";
+                toggleBtn.style = "background-color: lightgreen";
             }
         }
     },
@@ -156,7 +165,6 @@ const buttons = [
     }, tip: "上一句" },
     { icon: "⏸", action: (e) => {
         document.sc.toggleSpeech(".content");
-        e.target.innerText = e.target.innerText === "⏸" ? "▶" : "⏸";
     }, tip: "播放/暫停" },
     { icon: "▼", action: () => {
         if (document.sc.speechIndex < document.sc.pElements.length - 1) {
@@ -182,7 +190,8 @@ buttons.forEach(({ icon, action, sliderAction, min, max, tip }) => {
     button.className = "tts-button";
     button.innerText = icon;
     button.onclick = action;
-    if (tip) button.title = tip;
+    button.title = tip;
+    if(icon === "⏸") button.style = "background-color: lightcoral";
 
     buttonContainer.appendChild(button);
 
@@ -219,6 +228,8 @@ buttons.forEach(({ icon, action, sliderAction, min, max, tip }) => {
     }
     controlPanel.appendChild(buttonContainer);
 });
+
+toggleBtn = controlPanel.querySelector("[title='播放/暫停']");
 
 document.body.appendChild(controlPanel);
 
