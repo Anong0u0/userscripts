@@ -1,22 +1,48 @@
 // ==UserScript==
-// @name         天天看小說-語音朗讀
+// @name         小說語音朗讀
 // @namespace    Anong0u0
-// @version      2025-03-01
+// @version      2025-03-01.1
 // @description  小說朗讀腳本，支援朗讀控制與句子點擊切換
 // @author       Anong0u0
 // @match        https://*.wa01.com/novel/pagea/*.html
 // @match        https://*.ttkan.co/novel/pagea/*.html
-// @icon         https://www.google.com/s2/favicons?sz=64&domain=tw.ttkan.co
+// @match        https://*.linovelib.com/novel/*/*.html
+// @icon         https://www.google.com/s2/favicons?sz=64&domain=linovelib.com
 // @grant        GM_setValue
 // @grant        GM_getValue
 // @license      Beerware
 // ==/UserScript==
 
+const siteMap = {
+    "wa01.com" : ".content",
+    "ttkan.co" : ".content",
+    "linovelib.com" : "#acontent",
+}
+
+const delay = (ms = 0) => new Promise((r)=>{setTimeout(r, ms)})
+const waitElementLoad = (elementSelector, selectCount = 1, tryTimes = 1, interval = 0, baseElement = null) =>
+{
+    return new Promise(async (resolve, reject)=>
+    {
+        let t = 1, result;
+        if(baseElement == null) baseElement = document
+        while(true)
+        {
+            if(selectCount != 1) {if((result = baseElement.querySelectorAll(elementSelector)).length >= selectCount) break;}
+            else {if(result = baseElement.querySelector(elementSelector)) break;}
+
+            if(tryTimes>0 && ++t>tryTimes) return reject(new Error("Wait Timeout"));
+            await delay(interval);
+        }
+        resolve(result);
+    })
+}
+
 const style = document.createElement("style");
 style.textContent = `
     .tts-paragraph { cursor: pointer; }
     .tts-paragraph:hover { text-decoration: underline; }
-    .tts-paragraph.active { color: red; }
+    .tts-paragraph.active { color: red !important; }
     .tts-control-panel {
         position: fixed;
         right: 10px;
@@ -71,10 +97,10 @@ document.sc = {
                 return;
             }
 
-            const text = element.innerText;
-            const paragraphs = text.split(/\n+/);
-            element.innerHTML = paragraphs.map(para => `<p class='tts-paragraph'>${para}</p>`).join('');
-            this.pElements = element.querySelectorAll(".tts-paragraph");
+            //element.innerHTML = element.innerText.split(/\n+/).map(para => `<p class='tts-paragraph'>${para}</p>`).join('');
+            //element.querySelectorAll("p")
+            this.pElements = element.querySelectorAll("p");
+            this.pElements.forEach((e)=>{e.classList.add("tts-paragraph")})
 
             this.pElements.forEach((p, index) => {
                 p.addEventListener("click", () => this.speakSpecific(index));
@@ -233,8 +259,9 @@ toggleBtn = controlPanel.querySelector("[title='播放/暫停']");
 
 document.body.appendChild(controlPanel);
 
-setTimeout(() => { speechSynthesis.cancel(); document.sc.toggleSpeech(".content"); }, 200);
-
-
-
+const selector = location.host.match(/\w+\.\w+$/);
+waitElementLoad(siteMap[selector], 1, -1, 200).then(() => {
+    speechSynthesis.cancel();
+    document.sc.toggleSpeech(siteMap[selector]);
+})
 
