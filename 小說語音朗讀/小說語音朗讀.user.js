@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         小說語音朗讀
 // @namespace    Anong0u0
-// @version      2025-03-01.1
+// @version      2025-03-03
 // @description  小說朗讀腳本，支援朗讀控制與句子點擊切換
 // @author       Anong0u0
 // @match        https://*.wa01.com/novel/pagea/*.html
@@ -97,13 +97,14 @@ document.sc = {
                 return;
             }
 
-            //element.innerHTML = element.innerText.split(/\n+/).map(para => `<p class='tts-paragraph'>${para}</p>`).join('');
-            //element.querySelectorAll("p")
             this.pElements = element.querySelectorAll("p");
             this.pElements.forEach((e)=>{e.classList.add("tts-paragraph")})
 
             this.pElements.forEach((p, index) => {
-                p.addEventListener("click", () => this.speakSpecific(index));
+                p.addEventListener("click", () => {
+                    if (this.speechPaused) this.toggleSpeech();
+                    this.speakSpecific(index);
+                });
             });
 
             document.addEventListener("keydown", (e) => {
@@ -260,7 +261,9 @@ toggleBtn = controlPanel.querySelector("[title='播放/暫停']");
 document.body.appendChild(controlPanel);
 
 const selector = location.host.match(/\w+\.\w+$/);
-waitElementLoad(siteMap[selector], 1, -1, 200).then(() => {
+delay(100)
+    .then(() => waitElementLoad(siteMap[selector], 1, -1, 200))
+    .then(() => {
     speechSynthesis.cancel();
     document.sc.toggleSpeech(siteMap[selector]);
 })
