@@ -1,12 +1,13 @@
 // ==UserScript==
 // @name         小說語音朗讀
 // @namespace    Anong0u0
-// @version      2025-03-03
+// @version      2025-03-04
 // @description  小說朗讀腳本，支援朗讀控制與句子點擊切換
 // @author       Anong0u0
 // @match        https://*.wa01.com/novel/pagea/*.html
 // @match        https://*.ttkan.co/novel/pagea/*.html
 // @match        https://*.linovelib.com/novel/*/*.html
+// @match        https://czbooks.net/n/*/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=linovelib.com
 // @grant        GM_setValue
 // @grant        GM_getValue
@@ -16,7 +17,8 @@
 const siteMap = {
     "wa01.com" : ".content",
     "ttkan.co" : ".content",
-    "linovelib.com" : "#acontent",
+    "linovelib.com" : ":is(#acontent, #TextContent)",
+    "czbooks.net" : ".content",
 }
 
 const delay = (ms = 0) => new Promise((r)=>{setTimeout(r, ms)})
@@ -40,7 +42,10 @@ const waitElementLoad = (elementSelector, selectCount = 1, tryTimes = 1, interva
 
 const style = document.createElement("style");
 style.textContent = `
-    .tts-paragraph { cursor: pointer; }
+    .tts-paragraph {
+        cursor: pointer;
+        font-family: "Microsoft YaHei";
+    }
     .tts-paragraph:hover { text-decoration: underline; }
     .tts-paragraph.active { color: red !important; }
     .tts-control-panel {
@@ -98,9 +103,13 @@ document.sc = {
             }
 
             this.pElements = element.querySelectorAll("p");
-            this.pElements.forEach((e)=>{e.classList.add("tts-paragraph")})
+            if(this.pElements.length === 0) {
+                element.innerHTML = element.innerText.split(/\n+/).map(para => `<p>${para}</p>`).join('');
+                this.pElements = element.querySelectorAll("p");
+            }
 
             this.pElements.forEach((p, index) => {
+                p.classList.add("tts-paragraph");
                 p.addEventListener("click", () => {
                     if (this.speechPaused) this.toggleSpeech();
                     this.speakSpecific(index);
@@ -175,30 +184,44 @@ const controlPanel = document.createElement("div");
 controlPanel.className = "tts-control-panel";
 
 const navigateChapter = (offset) => {
-    let chapter = Number(window.location.href.match(/\d+(?=\.html$)/))
+    const chapter = Number(location.href.match(/\d+(?=[^\d]*$)/))
     if (chapter) {
-        chapter = Math.max(1, chapter + offset);
-        const newUrl = window.location.href.replace(/\d+(?=\.html$)/, chapter);
-        window.location.href = newUrl;
+        location.href = location.href.replace(/\d+(?=[^\d]*$)/, Math.max(1, chapter + offset));
     }
+}
+const prevChapter = () => {
+    if (ReadParams?.url_previous) location.href = ReadParams.url_previous;
+    const t = document.querySelector(":is(a.prev-chapter, .mlfy_page>a:nth-child(1))");
+    if (t) {
+        t.click();
+        return;
+    }
+    navigateChapter(-1);
+}
+const nextChapter = () => {
+    if (ReadParams?.url_next) location.href = ReadParams.url_next;
+    const t = document.querySelector(":is(a.next-chapter, .mlfy_page>a:nth-child(5))");
+    if (t) {
+        t.click();
+        return;
+    }
+    navigateChapter(1);
 }
 
 const buttons = [
-    { icon: "⏮", action: () => navigateChapter(-1), tip: "上一章" },
+    { icon: "⏮", action: () => prevChapter(), tip: "上一章" },
     { icon: "▲", action: () => {
         if (document.sc.speechIndex > 0) {
             document.sc.speakSpecific(document.sc.speechIndex - 1);
         }
     }, tip: "上一句" },
-    { icon: "⏸", action: (e) => {
-        document.sc.toggleSpeech(".content");
-    }, tip: "播放/暫停" },
+    { icon: "⏸", action: (e) => document.sc.toggleSpeech(), tip: "播放/暫停" },
     { icon: "▼", action: () => {
         if (document.sc.speechIndex < document.sc.pElements.length - 1) {
             document.sc.speakSpecific(document.sc.speechIndex + 1);
         }
     }, tip: "下一句" },
-    { icon: "⏭", action: () => navigateChapter(1), tip: "下一章" },
+    { icon: "⏭", action: () => nextChapter(1), tip: "下一章" },
     { icon: "♿", sliderAction: (value) => {
         document.sc.speechRate = value;
         GM_setValue("speechRate", value);
