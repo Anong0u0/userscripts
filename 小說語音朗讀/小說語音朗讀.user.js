@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         小說語音朗讀
 // @namespace    Anong0u0
-// @version      2025-03-04
+// @version      2025-03-04.1
 // @description  小說朗讀腳本，支援朗讀控制與句子點擊切換
 // @author       Anong0u0
 // @match        https://*.wa01.com/novel/pagea/*.html
@@ -190,7 +190,7 @@ const navigateChapter = (offset) => {
     }
 }
 const prevChapter = () => {
-    if (ReadParams?.url_previous) location.href = ReadParams.url_previous;
+    if (typeof ReadParams != "undefined" && ReadParams?.url_previous) location.href = ReadParams.url_previous;
     const t = document.querySelector(":is(a.prev-chapter, .mlfy_page>a:nth-child(1))");
     if (t) {
         t.click();
@@ -199,7 +199,7 @@ const prevChapter = () => {
     navigateChapter(-1);
 }
 const nextChapter = () => {
-    if (ReadParams?.url_next) location.href = ReadParams.url_next;
+    if (typeof ReadParams != "undefined" && ReadParams?.url_next) location.href = ReadParams.url_next;
     const t = document.querySelector(":is(a.next-chapter, .mlfy_page>a:nth-child(5))");
     if (t) {
         t.click();
