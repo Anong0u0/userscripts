@@ -3,7 +3,7 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         Youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            1.4.5
+// @version            1.4.6
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
@@ -12,12 +12,13 @@
 // @icon               https://www.google.com/s2/favicons?sz=64&domain=youtube.com
 // @grant              GM_setValue
 // @grant              GM_getValue
+// @grant              GM_registerMenuCommand
 // @noframes
 // @license            MIT License
 // ==/UserScript==
 
 
-const delay = (ms = 0) => {return new Promise((r)=>{setTimeout(r, ms)})}
+const delay = (ms = 0) => new Promise((r)=>{setTimeout(r, ms)})
 
 const waitElementLoad = (elementSelector, selectCount = 1, tryTimes = 1, interval = 0) =>
 {
@@ -55,12 +56,9 @@ Node.prototype.getXY = function ()
     return {X: x, Y: y}
 }
 
-const checkImg = async (url) =>
-{
-    return await fetch(url, { method: "HEAD" })
-                    .then(response => response.ok)
-                    .catch(() => false)
-}
+const checkImg = async (url) => await fetch(url, { method: "HEAD" })
+                                    .then(response => response.ok)
+                                    .catch(() => false)
 
 
 const main = () =>
@@ -79,7 +77,7 @@ const main = () =>
             color: var(--yt-spec-text-primary);
         }
 
-        div.list {
+        .list {
             background-color: var(--yt-spec-brand-background-primary);
             border: 1px solid var(--yt-spec-10-percent-layer);
             padding: 0.5em 0;
@@ -185,17 +183,29 @@ const main = () =>
             <button class="list-item">: <span id="previewSpan" style="font-weight: bold;">On</span></button>
         </div>
     </div>`)
-
-    document.querySelector("#start").append(div);
+    const insertDiv = () =>
+    {
+        if (GM_getValue("switchButton")) document.querySelector("#end").insertAdjacentElement("afterbegin", div);
+        else document.querySelector("#start").append(div);
+    }
+    insertDiv();
 
     const ytC = document.querySelector("#ytCover");
     const ytLH = document.querySelector("#ytListHead");
     const Lang = { cover: {en:"Cover", tc:"封面", sc:"封面"},
                preview: {en:"Preview", tc:"圖片預覽", sc:"图片预览"},
                     on: {en:"On", tc:"開", sc:"开"},
-                   off: {en:"Off", tc:"關", sc:"关"}};
-    const usedLang = document.querySelector("html").lang.match(/zh/) ?
-                        (document.querySelector("html").lang.match(/CN/) ? "sc":"tc") : "en"
+                   off: {en:"Off", tc:"關", sc:"关"},
+          switchButton: {en:"Switch Button Position", tc:"切換按鈕位置", sc:"切换按钮位置"}};
+    const usedLang = document.documentElement.lang.match(/zh/i) ?
+                        (document.documentElement.lang.match(/cn/i) ? "sc":"tc") : "en"
+
+    GM_registerMenuCommand(Lang.switchButton[usedLang], () =>
+    {
+        GM_setValue("switchButton", !GM_getValue("switchButton"));
+        insertDiv();
+    });
+
 
     ytC.innerText = Lang.cover[usedLang];
     ytLH.style.width = usedLang=="en"?"10em":"10.4em";
@@ -205,11 +215,11 @@ const main = () =>
         ytLH.style.left = (ytC.getXY().X/10-1)+"em";
         if(window.innerWidth<1350)
         {
-            if(window.innerWidth>850)div.style.marginLeft = 3*((window.innerWidth-500)/850) + "em";
-            else div.style.marginLeft = "1em";
+            if(window.innerWidth>850)div.style.margin = `0 ${3*((window.innerWidth-500)/850)}em`;
+            else div.style.margin = "0 1em";
         }
         else
-        {div.style.marginLeft = "3em"}
+        {div.style.margin = "0 3em"}
     }
 
     document.querySelectorAll(".list > .slide").forEach((e)=>
@@ -271,6 +281,7 @@ const main = () =>
     {
         hide = false;
         ytLH.hidden = false;
+        window.onresize();
     };
     ytC.onmouseleave = () =>
     {
