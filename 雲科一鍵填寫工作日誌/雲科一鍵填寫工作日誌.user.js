@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          雲科一鍵填寫工作日誌
 // @namespace     Anong0u0
-// @version       2.0.8
+// @version       2.0.9
 // @description   😎輕鬆一鍵自動填寫
 // @author        Anong0u0
 // @match         *://*/*
@@ -135,7 +135,7 @@ const getWorkContent = async (planName) =>
         for (const work of workQueue)
         {
             const {state, planName, date, start, end, hour, desc} = work
-            if(work.state !== workState.waiting || Date.now() < Number(new Date(date))+300000) continue;
+            if(work.state !== workState.waiting || Date.now() < Number(new Date(`${date} ${end}`)) + 60000) continue;
             await checkIsLogin()
             const body = `DateContract=${date.replace(/\//g,"%2F")}%2C${(await getWorkContent(planName))?.id}&`+
                   `StartHour=${Number(start.split(":")[0])}&StartMin=${Number(start.split(":")[1])}&`+
