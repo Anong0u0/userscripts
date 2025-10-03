@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         小說語音朗讀
 // @namespace    Anong0u0
-// @version      2025-10-04
+// @version      2025-10-04.1
 // @description  小說朗讀腳本，支援朗讀控制與句子點擊切換
 // @author       Anong0u0
 // @match        https://*.wa01.com/novel/pagea/*.html
@@ -91,6 +91,7 @@ style.textContent = `
         pointer-events: auto;
     }
     .tts-slider-container span { color: white; }
+    #tts-imgs img { max-width: 1000px; }
 `;
 document.body.append(style);
 
@@ -114,7 +115,9 @@ document.sc = {
 
             this.pElements = element.querySelectorAll("p, section");
             if(this.pElements.length === 0) {
-                element.innerHTML = element.innerText.split(/\n+/).map(para => `<p>${para}</p>`).join('');
+                const imgs = [...element.querySelectorAll("*:has(>img)")].map((img)=>img.innerHTML).join("\n");
+                console.log(imgs)
+                element.innerHTML = element.innerText.split(/\n+/).map(para => `<p>${para}</p>`).join('')+`<div id="tts-imgs">${imgs}</div>`;
                 this.pElements = element.querySelectorAll("p");
             }
 
