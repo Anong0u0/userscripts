@@ -1,14 +1,17 @@
 // ==UserScript==
 // @name         小說語音朗讀
 // @namespace    Anong0u0
-// @version      2025-03-04.1
+// @version      2025-10-04
 // @description  小說朗讀腳本，支援朗讀控制與句子點擊切換
 // @author       Anong0u0
 // @match        https://*.wa01.com/novel/pagea/*.html
 // @match        https://*.ttkan.co/novel/pagea/*.html
+// @match        https://ttk.tw/novel/chapters/*/*.html
 // @match        https://*.linovelib.com/novel/*/*.html
 // @match        https://czbooks.net/n/*/*
-// @icon         https://www.google.com/s2/favicons?sz=64&domain=linovelib.com
+// @match        https://mp.weixin.qq.com/*
+// @match        https://www.wenku8.net/novel/*/*/*.htm
+// @icon         https://www.google.com/s2/favicons?sz=64&domain=wenku8.net
 // @grant        GM_setValue
 // @grant        GM_getValue
 // @license      Beerware
@@ -17,8 +20,11 @@
 const siteMap = {
     "wa01.com" : ".content",
     "ttkan.co" : ".content",
-    "linovelib.com" : ":is(#acontent, #TextContent)",
+    "ttk.tw" : ".content",
+    "linovelib.com" : "#acontent, #TextContent",
     "czbooks.net" : ".content",
+    "qq.com" : "#js_content",
+    "wenku8.net":"#content"
 }
 
 const delay = (ms = 0) => new Promise((r)=>{setTimeout(r, ms)})
@@ -42,12 +48,16 @@ const waitElementLoad = (elementSelector, selectCount = 1, tryTimes = 1, interva
 
 const style = document.createElement("style");
 style.textContent = `
-    .tts-paragraph {
+    .tts-paragraph,
+    .tts-paragraph * {
         cursor: pointer;
-        font-family: "Microsoft YaHei";
+        font-family: "Microsoft YaHei" !important;
     }
     .tts-paragraph:hover { text-decoration: underline; }
-    .tts-paragraph.active { color: red !important; }
+    .tts-paragraph.active,
+    .tts-paragraph.active * {
+      color: red !important;
+    }
     .tts-control-panel {
         position: fixed;
         right: 10px;
@@ -102,7 +112,7 @@ document.sc = {
                 return;
             }
 
-            this.pElements = element.querySelectorAll("p");
+            this.pElements = element.querySelectorAll("p, section");
             if(this.pElements.length === 0) {
                 element.innerHTML = element.innerText.split(/\n+/).map(para => `<p>${para}</p>`).join('');
                 this.pElements = element.querySelectorAll("p");
@@ -117,9 +127,9 @@ document.sc = {
             });
 
             document.addEventListener("keydown", (e) => {
-                if (e.code === "ArrowLeft" && this.speechIndex > 0) {
+                if ((e.code === "ArrowLeft" || e.code === "ArrowUp") && this.speechIndex > 0) {
                     this.speakSpecific(this.speechIndex - 1);
-                } else if (e.code === "ArrowRight" && this.speechIndex < this.pElements.length - 1) {
+                } else if ((e.code === "ArrowRight" || e.code === "ArrowDown") && this.speechIndex < this.pElements.length - 1) {
                     this.speakSpecific(this.speechIndex + 1);
                 } else if (e.code === "Space") {
                     e.preventDefault();
@@ -185,13 +195,12 @@ controlPanel.className = "tts-control-panel";
 
 const navigateChapter = (offset) => {
     const chapter = Number(location.href.match(/\d+(?=[^\d]*$)/))
-    if (chapter) {
-        location.href = location.href.replace(/\d+(?=[^\d]*$)/, Math.max(1, chapter + offset));
-    }
+    if (!chapter) return;
+    location.href = location.href.replace(/\d+(?=[^\d]*$)/, Math.max(1, chapter + offset));
 }
 const prevChapter = () => {
     if (typeof ReadParams != "undefined" && ReadParams?.url_previous) location.href = ReadParams.url_previous;
-    const t = document.querySelector(":is(a.prev-chapter, .mlfy_page>a:nth-child(1))");
+    const t = document.querySelector("a.prev-chapter, .mlfy_page>a:nth-child(1), .album_read_nav_prev, #foottext>a:nth-of-type(3)");
     if (t) {
         t.click();
         return;
@@ -200,7 +209,7 @@ const prevChapter = () => {
 }
 const nextChapter = () => {
     if (typeof ReadParams != "undefined" && ReadParams?.url_next) location.href = ReadParams.url_next;
-    const t = document.querySelector(":is(a.next-chapter, .mlfy_page>a:nth-child(5))");
+    const t = document.querySelector("a.next-chapter, .mlfy_page>a:nth-child(5), .album_read_nav_next, #foottext>a:nth-of-type(4)");
     if (t) {
         t.click();
         return;
