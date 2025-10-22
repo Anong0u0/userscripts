@@ -3,7 +3,7 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         Youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            1.4.6
+// @version            1.4.7
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
@@ -69,6 +69,8 @@ const main = () =>
 
     <!-- css -->
     <style>
+        #masthead-container { z-index: 3000 !important; }
+
         #ytCover {
             text-decoration: none;
             font-size: 2em;
@@ -113,7 +115,7 @@ const main = () =>
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            z-index: 2000;
+            z-index: 2999;
             max-width: 100vw;
             max-height: 65vh;
             min-width: 40vw;
@@ -306,7 +308,7 @@ const main = () =>
 
         console.log("[Youtube Cover] detect page updated")
 
-        const video_id = location.href.match(/(?<=v=)[^&]{11}/);
+        const video_id = location.href.match(/(?<=v=)[^&]{11}|(?<=\/shorts\/).{11}/);
         ytC.hidden = !video_id;
         if (!video_id) return;
 
