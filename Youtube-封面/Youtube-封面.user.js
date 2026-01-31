@@ -3,7 +3,7 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         Youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            1.4.7
+// @version            1.4.8
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
@@ -80,7 +80,7 @@ const main = () =>
         }
 
         .list {
-            background-color: var(--yt-spec-brand-background-primary);
+            background-color: var(--yt-spec-brand-background-primary, var(--yt-spec-base-background, #555));
             border: 1px solid var(--yt-spec-10-percent-layer);
             padding: 0.5em 0;
             position: fixed;
@@ -97,7 +97,7 @@ const main = () =>
             text-align: center;
             font-size: 1.5em;
             color: var(--yt-spec-text-primary);
-            background-color: var(--yt-spec-brand-background-primary);
+            background-color: var(--yt-spec-brand-background-primary, var(--yt-spec-base-background, #555));
             height: 2.5em;
             line-height: 2.5em;
         }
