@@ -3,7 +3,7 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         Youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            1.4.8
+// @version            1.4.9
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
@@ -40,9 +40,9 @@ const waitElementLoad = (elementSelector, selectCount = 1, tryTimes = 1, interva
 if (window.trustedTypes)
 {
     const policy = trustedTypes.createPolicy("ytCover", {createHTML: (string) => string,});
-    Node.prototype.setHTML = function (html) {this.innerHTML = policy.createHTML(html)}
+    Node.prototype.ytcSetHTML = function (html) {this.innerHTML = policy.createHTML(html)}
 }
-else Node.prototype.setHTML = function (html) {this.innerHTML = html}
+else Node.prototype.ytcSetHTML = function (html) {this.innerHTML = html}
 
 Node.prototype.getXY = function ()
 {
@@ -65,7 +65,7 @@ const main = () =>
 {
     const div = document.createElement("div");
     div.style.marginLeft = "3em";
-    div.setHTML(`
+    div.ytcSetHTML(`
 
     <!-- css -->
     <style>
@@ -192,8 +192,8 @@ const main = () =>
     }
     insertDiv();
 
-    const ytC = document.querySelector("#ytCover");
-    const ytLH = document.querySelector("#ytListHead");
+    const ytC = div.querySelector("#ytCover");
+    const ytLH = div.querySelector("#ytListHead");
     const Lang = { cover: {en:"Cover", tc:"封面", sc:"封面"},
                preview: {en:"Preview", tc:"圖片預覽", sc:"图片预览"},
                     on: {en:"On", tc:"開", sc:"开"},
@@ -224,7 +224,7 @@ const main = () =>
         {div.style.margin = "0 3em"}
     }
 
-    document.querySelectorAll(".list > .slide").forEach((e)=>
+    div.querySelectorAll(".list > .slide").forEach((e)=>
     {
         const list = e.querySelector(".list");
         e.onmouseenter = () =>
@@ -241,8 +241,7 @@ const main = () =>
     preview.hidden = true;
     document.body.append(preview);
 
-    const Btns = document.querySelectorAll(".linkBtn");
-    Btns.forEach((e)=>
+    div.querySelectorAll(".linkBtn").forEach((e)=>
     {
         e.onmouseenter = () =>
         {
@@ -254,9 +253,9 @@ const main = () =>
         e.target="_blank";
     });
 
-    const previewBtn = document.querySelector(".list > button");
-    previewBtn.setHTML(Lang.preview[usedLang] + previewBtn.innerHTML);
-    const previewSpan = document.querySelector("#previewSpan");
+    const previewBtn = div.querySelector(".list > button");
+    previewBtn.ytcSetHTML(Lang.preview[usedLang] + previewBtn.innerHTML);
+    const previewSpan = div.querySelector("#previewSpan");
     const previewBtnChange = () =>
     {
         if (GM_getValue("previewOn"))
@@ -312,7 +311,7 @@ const main = () =>
         ytC.hidden = !video_id;
         if (!video_id) return;
 
-        document.querySelectorAll(".list-item > .list").forEach((e)=>
+        div.querySelectorAll(".list-item > .list").forEach((e)=>
         {
             e.parentNode.hidden = true;
             e.querySelectorAll(".linkBtn").forEach((forEachBtn)=>
