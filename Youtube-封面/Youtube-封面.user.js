@@ -3,7 +3,7 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         Youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            1.4.9
+// @version            1.4.10
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
@@ -63,12 +63,22 @@ const checkImg = async (url) => await fetch(url, { method: "HEAD" })
 
 const main = () =>
 {
+    const textColor = getComputedStyle(document.querySelector("yt-icon.ytd-logo")).color;
     const div = document.createElement("div");
     div.style.marginLeft = "3em";
     div.ytcSetHTML(`
 
     <!-- css -->
     <style>
+        html {
+            --ytc-bg: #eee;
+            --ytc-bg-hover: #ccc;
+        }
+        html[dark] {
+            --ytc-bg: #333;
+            --ytc-bg-hover: #555;
+        }
+
         #masthead-container { z-index: 3000 !important; }
 
         #ytCover {
@@ -76,11 +86,12 @@ const main = () =>
             font-size: 2em;
             font-weight: bold;
             font-family: Roboto, Arial, sans-serif;
-            color: var(--yt-spec-text-primary);
+            color: ${textColor};
         }
 
         .list {
-            background-color: var(--yt-spec-brand-background-primary, var(--yt-spec-base-background, #555));
+            border-radius: 5px;
+            background-color: var(--ytc-bg);
             border: 1px solid var(--yt-spec-10-percent-layer);
             padding: 0.5em 0;
             position: fixed;
@@ -96,13 +107,12 @@ const main = () =>
         .list-item {
             text-align: center;
             font-size: 1.5em;
-            color: var(--yt-spec-text-primary);
-            background-color: var(--yt-spec-brand-background-primary, var(--yt-spec-base-background, #555));
+            color: ${textColor};
             height: 2.5em;
             line-height: 2.5em;
         }
         .list-item:hover {
-            background: #AAA;
+            background: var(--ytc-bg-hover);
             box-shadow: 0 4px 5px rgba(0, 0, 0, 0.2);
         }
 
@@ -123,6 +133,7 @@ const main = () =>
         }
 
         .list > button {
+            background-color: var(--ytc-bg);
             border: none;
             padding: unset;
             width: inherit;
@@ -337,7 +348,7 @@ const main = () =>
 }
 
 console.log("[Youtube Cover] loading");
-waitElementLoad("#start", 1, 10, 300).then(main)
+waitElementLoad("#start div yt-icon.ytd-logo", 1, 10, 300).then(main)
 
 
 
