@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name                jpmarumaru 羅馬拼音歌詞
 // @namespace           Anong0u0
-// @version             1.1.5
+// @version             1.1.6
 // @description         讓 marumaru 日文歌詞能以羅馬拼音形式出現
 // @author              Anong0u0
 // @match               *://www.marumaru-x.com/japanese-song/play-*
@@ -79,8 +79,8 @@ const delay = (ms = 0) => new Promise((r)=>{setTimeout(r, ms)});
           lyricsKana2Ateji = {}
     $player.lyrics.forEach((e)=>
     {
-        lyricsKana2Ateji[e.kana] = e.ateji.getKanaLyrics()
-        lyricsNormal2Kana[e.normal] = e.kana
+        lyricsKana2Ateji[e.Lyrics4] = e.Lyrics1.getKanaLyrics(); //ateji.getKanaLyrics()
+        lyricsNormal2Kana[e.Lyrics] = e.Lyrics4
     })
     lyrics1.insertAdjacentElement("afterend", romaji1[0])
     lyrics2.insertAdjacentElement("afterend", romaji2[0])
@@ -135,8 +135,7 @@ const delay = (ms = 0) => new Promise((r)=>{setTimeout(r, ms)});
     if (!use_split) return;
 
     const tip = document.createElement("span")
-    tip.style = "position: absolute;left: 8rem;"
-    document.querySelector("#mr-toolbar > .d-sm-block").insertAdjacentElement("afterend", tip)
+    document.querySelector(".pcoded-navbar .pcoded-item:last-child").insertAdjacentElement("afterend", tip)
     document.querySelector("#mr-toolbar").style["align-items"] = "center"
 
 
