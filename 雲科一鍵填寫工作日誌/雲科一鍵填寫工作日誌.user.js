@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name          雲科一鍵填寫工作日誌
 // @namespace     Anong0u0
-// @version       2.0.9
+// @version       2.0.10
 // @description   😎輕鬆一鍵自動填寫
 // @author        Anong0u0
 // @match         *://*/*
@@ -334,7 +334,7 @@ const getWorkContent = async (planName) =>
         autoFillForm.hidden = true
         const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
         const monthEnd = new Date(new Date().getFullYear(), new Date().getMonth()+1, 1);
-        let allWork = (await fetch("/workstudy/Stud/CalendarData").then((e)=>e.json())).filter((e)=>(!e.backgroundColor || e.title.indexOf("月保:")===0) && new Date(e.start)>monthStart && new Date(e.start)<monthEnd)
+        let allWork = (await fetch("/workstudy/Stud/CalendarData").then((e)=>e.json())).filter((e)=>(!e.backgroundColor || e.title?.startsWith("月保:")) && new Date(e.start)>monthStart && new Date(e.start)<monthEnd)
         if (allWork?.[0]?.title.indexOf("月保:")===0)
         {
             const title = allWork[0].title.replace("月保:", ""),
