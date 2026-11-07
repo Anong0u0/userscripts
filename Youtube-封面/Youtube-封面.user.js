@@ -3,354 +3,274 @@
 // @name:en            Youtube Cover
 // @name:zh-CN         Youtube 封面
 // @namespace          http://tampermonkey.net/
-// @version            1.4.10
+// @version            1.5.0
 // @description        獲取影片封面！
 // @description:en     Get the cover of youtube video！
 // @description:zh-CN  获取视频封面！
 // @author             Anong0u0
 // @match              *://*.youtube.com/*
 // @icon               https://www.google.com/s2/favicons?sz=64&domain=youtube.com
-// @grant              GM_setValue
 // @grant              GM_getValue
+// @grant              GM_setValue
 // @grant              GM_registerMenuCommand
 // @noframes
 // @license            MIT License
 // ==/UserScript==
 
+'use strict';
 
-const delay = (ms = 0) => new Promise((r)=>{setTimeout(r, ms)})
+// ─────────────────────────────── setting ───────────────────────────────
 
-const waitElementLoad = (elementSelector, selectCount = 1, tryTimes = 1, interval = 0) =>
-{
-    return new Promise(async (resolve, reject)=>
-    {
-        let t = 1, result;
-        while(true)
-        {
-            if(selectCount != 1) {if((result = document.querySelectorAll(elementSelector)).length >= selectCount) break;}
-            else {if(result = document.querySelector(elementSelector)) break;}
+const SIZES = [
+  ['1280x720+', 'maxres'],
+  ['640x480', 'sd'],
+  ['480x360', 'hq'],
+  ['320x180', 'mq'],
+  ['120x90', ''],
+];
+const VARIANTS = ['default', '1', '2', '3'];
 
-            if(tryTimes>0 && ++t>tryTimes) return reject(new Error("Wait Timeout"));
-            await delay(interval);
-        }
-        resolve(result);
-    })
+const MOUNT = {
+  start: 'ytd-masthead #start',
+  end: 'ytd-masthead #end',
+};
+
+const I18N = {
+  en: { cover: 'Cover', preview: 'Preview', on: 'On', off: 'Off', switchPosition: 'Switch Button Position' },
+  tc: { cover: '封面', preview: '圖片預覽', on: '開', off: '關', switchPosition: '切換按鈕位置' },
+  sc: { cover: '封面', preview: '图片预览', on: '开', off: '关', switchPosition: '切换按钮位置' },
+};
+
+const settings = {
+  get previewOn() { return GM_getValue('previewOn', false); },
+  set previewOn(value) { GM_setValue('previewOn', value); },
+  get atEnd() { return GM_getValue('switchButton', false); },
+  set atEnd(value) { GM_setValue('switchButton', value); },
+};
+
+const CSS = `
+  #ytc-root {
+    --ytc-text: #0f0f0f;
+    --ytc-bg: #fff;
+    --ytc-hover: rgb(0 0 0 / 0.05);
+
+    position: relative;
+    margin-inline: clamp(10px, 3.5vw - 17.5px, 30px);
+    color: var(--ytc-text);
+    font-family: Roboto, Arial, sans-serif;
+  }
+  html[dark] #ytc-root {
+    --ytc-text: #f1f1f1;
+    --ytc-bg: #212121;
+    --ytc-hover: rgb(255 255 255 / 0.1);
+  }
+  #ytc-root[hidden],
+  #ytc-root [hidden] { display: none !important; }
+
+  .ytc-trigger {
+    font-size: 20px;
+    font-weight: bold;
+    cursor: default;
+  }
+
+  .ytc-menu {
+    display: none;
+    position: absolute;
+    z-index: 1;
+    padding: 4px 0;
+    border-radius: 8px;
+    background: var(--ytc-bg);
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
+    font-size: 15px;
+    line-height: 36px;
+    white-space: nowrap;
+  }
+  #ytc-root > .ytc-menu { top: 100%; left: 0; }
+  .ytc-group > .ytc-menu { top: -5px; left: 100%; }
+  #ytc-root:hover > .ytc-menu,
+  .ytc-group:hover > .ytc-menu { display: block; }
+
+  .ytc-item {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0 16px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .ytc-item:hover { background: var(--ytc-hover); }
+  .ytc-group { position: relative; cursor: default; }
+  .ytc-on { color: #2ba640; }
+  .ytc-off { color: #e53935; }
+
+  .ytc-preview {
+    position: fixed;
+    top: 50vh;
+    left: 50vw;
+    transform: translate(-50%, -50%);
+    box-sizing: border-box;
+    min-width: 40vw;
+    max-width: 100vw;
+    max-height: 65vh;
+    border: 3px solid #fff;
+    pointer-events: none;
+  }
+`;
+
+// ─────────────────────────────── tool ───────────────────────────────
+
+const logError = (error) => console.error('[Youtube Cover]', error);
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function waitFor(selector, timeout = 10_000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    const element = document.querySelector(selector);
+    if (element) return element;
+    await sleep(200);
+  }
+  throw new Error(`Timed out waiting for ${selector}`);
 }
 
-if (window.trustedTypes)
-{
-    const policy = trustedTypes.createPolicy("ytCover", {createHTML: (string) => string,});
-    Node.prototype.ytcSetHTML = function (html) {this.innerHTML = policy.createHTML(html)}
-}
-else Node.prototype.ytcSetHTML = function (html) {this.innerHTML = html}
-
-Node.prototype.getXY = function ()
-{
-    let x = 0, y = 0, element = this;
-    while (element)
-    {
-        x += element.offsetLeft - element.scrollLeft + element.clientLeft;
-        y += element.offsetTop - element.scrollLeft + element.clientTop;
-        element = element.offsetParent;
-    }
-    return {X: x, Y: y}
+function h(tag, props = {}, ...children) {
+  const element = Object.assign(document.createElement(tag), props);
+  element.append(...children);
+  return element;
 }
 
-const checkImg = async (url) => await fetch(url, { method: "HEAD" })
-                                    .then(response => response.ok)
-                                    .catch(() => false)
+const thumbnailUrl = (videoId, name) => `https://i.ytimg.com/vi/${videoId}/${name}.jpg`;
 
+const imageExists = (url, signal) =>
+  fetch(url, { method: 'HEAD', signal }).then((response) => response.ok, () => false);
 
-const main = () =>
-{
-    const textColor = getComputedStyle(document.querySelector("yt-icon.ytd-logo")).color;
-    const div = document.createElement("div");
-    div.style.marginLeft = "3em";
-    div.ytcSetHTML(`
+const VIDEO_URL = /^https?:\/\/[^/]+\/(?:watch\?(?:[^#]*&)?v=|shorts\/)([\w-]{11})(?![\w-])/;
 
-    <!-- css -->
-    <style>
-        html {
-            --ytc-bg: #eee;
-            --ytc-bg-hover: #ccc;
-        }
-        html[dark] {
-            --ytc-bg: #333;
-            --ytc-bg-hover: #555;
-        }
+const getVideoId = () => location.href.match(VIDEO_URL)?.[1] ?? null;
 
-        #masthead-container { z-index: 3000 !important; }
-
-        #ytCover {
-            text-decoration: none;
-            font-size: 2em;
-            font-weight: bold;
-            font-family: Roboto, Arial, sans-serif;
-            color: ${textColor};
-        }
-
-        .list {
-            border-radius: 5px;
-            background-color: var(--ytc-bg);
-            border: 1px solid var(--yt-spec-10-percent-layer);
-            padding: 0.5em 0;
-            position: fixed;
-            z-index: 114514;
-            max-height: 40em;
-            font-size: 10px
-        }
-
-        .linkBtn {
-            text-decoration: none;
-        }
-
-        .list-item {
-            text-align: center;
-            font-size: 1.5em;
-            color: ${textColor};
-            height: 2.5em;
-            line-height: 2.5em;
-        }
-        .list-item:hover {
-            background: var(--ytc-bg-hover);
-            box-shadow: 0 4px 5px rgba(0, 0, 0, 0.2);
-        }
-
-        .slide {
-            cursor: default
-        }
-
-        img#preview {
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            z-index: 2999;
-            max-width: 100vw;
-            max-height: 65vh;
-            min-width: 40vw;
-            border: 3px solid #FFF;
-        }
-
-        .list > button {
-            background-color: var(--ytc-bg);
-            border: none;
-            padding: unset;
-            width: inherit;
-            cursor: pointer;
-        }
-
-    </style>
-
-    <!-- html -->
-    <div>
-        <div class="slide" id="ytCover"></div>
-
-        <div class="list" id="ytListHead" style="border-top: none; top: 4.8em; left: 19em;" hidden>
-
-            <div class="list-item slide">1280x720+
-                <div class="list" style="border-left: none; width: 11.5em" hidden>
-                    <a class="linkBtn" imgTag="maxresdefault"><div class="list-item">maxresdefault</div></a>
-                    <a class="linkBtn" imgTag="maxres1"><div class="list-item">maxres1</div></a>
-                    <a class="linkBtn" imgTag="maxres2"><div class="list-item">maxres2</div></a>
-                    <a class="linkBtn" imgTag="maxres3"><div class="list-item">maxres3</div></a>
-                </div>
-            </div>
-
-            <div class="list-item slide">640x480
-                <div class="list" style="border-left: none; width: 8.5em" hidden>
-                    <a class="linkBtn" imgTag="sddefault"><div class="list-item">sddefault</div></a>
-                    <a class="linkBtn" imgTag="sd1"><div class="list-item">sd1</div></a>
-                    <a class="linkBtn" imgTag="sd2"><div class="list-item">sd2</div></a>
-                    <a class="linkBtn" imgTag="sd3"><div class="list-item">sd3</div></a>
-                </div>
-            </div>
-
-            <div class="list-item slide">480x360
-                <div class="list" style="border-left: none; width: 8.5em" hidden>
-                    <a class="linkBtn" imgTag="hqdefault"><div class="list-item">hqdefault</div></a>
-                    <a class="linkBtn" imgTag="hq1"><div class="list-item">hq1</div></a>
-                    <a class="linkBtn" imgTag="hq2"><div class="list-item">hq2</div></a>
-                    <a class="linkBtn" imgTag="hq3"><div class="list-item">hq3</div></a>
-                </div>
-            </div>
-
-            <div class="list-item slide">320x180
-                <div class="list" style="border-left: none; width: 8.5em" hidden>
-                    <a class="linkBtn" imgTag="mqdefault"><div class="list-item">mqdefault</div></a>
-                    <a class="linkBtn" imgTag="mq1"><div class="list-item">mq1</div></a>
-                    <a class="linkBtn" imgTag="mq2"><div class="list-item">mq2</div></a>
-                    <a class="linkBtn" imgTag="mq3"><div class="list-item">mq3</div></a>
-                </div>
-            </div>
-
-            <div class="list-item slide">120x90
-                <div class="list" style="border-left: none; width: 6.5em" hidden>
-                    <a class="linkBtn" imgTag="default"><div class="list-item">default</div></a>
-                    <a class="linkBtn" imgTag="1"><div class="list-item">1</div></a>
-                    <a class="linkBtn" imgTag="2"><div class="list-item">2</div></a>
-                    <a class="linkBtn" imgTag="3"><div class="list-item">3</div></a>
-                </div>
-            </div>
-
-            <button class="list-item">: <span id="previewSpan" style="font-weight: bold;">On</span></button>
-        </div>
-    </div>`)
-    const insertDiv = () =>
-    {
-        if (GM_getValue("switchButton")) document.querySelector("#end").insertAdjacentElement("afterbegin", div);
-        else document.querySelector("#start").append(div);
-    }
-    insertDiv();
-
-    const ytC = div.querySelector("#ytCover");
-    const ytLH = div.querySelector("#ytListHead");
-    const Lang = { cover: {en:"Cover", tc:"封面", sc:"封面"},
-               preview: {en:"Preview", tc:"圖片預覽", sc:"图片预览"},
-                    on: {en:"On", tc:"開", sc:"开"},
-                   off: {en:"Off", tc:"關", sc:"关"},
-          switchButton: {en:"Switch Button Position", tc:"切換按鈕位置", sc:"切换按钮位置"}};
-    const usedLang = document.documentElement.lang.match(/zh/i) ?
-                        (document.documentElement.lang.match(/cn/i) ? "sc":"tc") : "en"
-
-    GM_registerMenuCommand(Lang.switchButton[usedLang], () =>
-    {
-        GM_setValue("switchButton", !GM_getValue("switchButton"));
-        insertDiv();
-    });
-
-
-    ytC.innerText = Lang.cover[usedLang];
-    ytLH.style.width = usedLang=="en"?"10em":"10.4em";
-
-    window.onresize = () =>
-    {
-        ytLH.style.left = (ytC.getXY().X/10-1)+"em";
-        if(window.innerWidth<1350)
-        {
-            if(window.innerWidth>850)div.style.margin = `0 ${3*((window.innerWidth-500)/850)}em`;
-            else div.style.margin = "0 1em";
-        }
-        else
-        {div.style.margin = "0 3em"}
-    }
-
-    div.querySelectorAll(".list > .slide").forEach((e)=>
-    {
-        const list = e.querySelector(".list");
-        e.onmouseenter = () =>
-        {
-            list.style.top = (e.getXY().Y/10-0.5)+"em";
-            list.style.left = parseFloat(ytLH.style.left) + parseFloat(ytLH.style.width) + "em";
-            list.hidden = false;
-        };
-        e.onmouseleave = () => {list.hidden = true}
-    });
-
-    const preview = document.createElement("img");
-    preview.id = "preview";
-    preview.hidden = true;
-    document.body.append(preview);
-
-    div.querySelectorAll(".linkBtn").forEach((e)=>
-    {
-        e.onmouseenter = () =>
-        {
-            if(!GM_getValue("previewOn")) return;
-            preview.hidden = false;
-            preview.src = e.href;
-        };
-        e.onmouseleave = () => {preview.hidden = true}
-        e.target="_blank";
-    });
-
-    const previewBtn = div.querySelector(".list > button");
-    previewBtn.ytcSetHTML(Lang.preview[usedLang] + previewBtn.innerHTML);
-    const previewSpan = div.querySelector("#previewSpan");
-    const previewBtnChange = () =>
-    {
-        if (GM_getValue("previewOn"))
-        {
-            previewSpan.style.color = "green";
-            previewSpan.innerText = Lang.on[usedLang];
-        }
-        else
-        {
-            previewSpan.style.color = "red";
-            previewSpan.innerText = Lang.off[usedLang];
-        }
-    };
-    previewBtn.onclick = () =>
-    {
-        GM_setValue("previewOn", !GM_getValue("previewOn"));
-        previewBtnChange();
-    }
-    previewBtnChange();
-
-
-    let hide;
-    ytC.onmouseenter = () =>
-    {
-        hide = false;
-        ytLH.hidden = false;
-        window.onresize();
-    };
-    ytC.onmouseleave = () =>
-    {
-        hide = true;
-        delay(500).then(()=>{ytLH.hidden = hide});
-    };
-    ytLH.onmouseenter = () =>
-    {
-        hide = false;
-    };
-    ytLH.onmouseleave = () =>
-    {
-        hide = true;
-        delay(200).then(()=>{ytLH.hidden = hide});
-    };
-
-    let oldHref;
-    const onPageUpdate = () =>
-    {
-        if (oldHref == location.href) return
-        oldHref = location.href
-
-        console.log("[Youtube Cover] detect page updated")
-
-        const video_id = location.href.match(/(?<=v=)[^&]{11}|(?<=\/shorts\/).{11}/);
-        ytC.hidden = !video_id;
-        if (!video_id) return;
-
-        div.querySelectorAll(".list-item > .list").forEach((e)=>
-        {
-            e.parentNode.hidden = true;
-            e.querySelectorAll(".linkBtn").forEach((forEachBtn)=>
-            {
-                const imgSizeSpec = forEachBtn.getAttribute("imgTag") ?? forEachBtn.innerText
-                checkImg(`https://i.ytimg.com/vi/${video_id}/${imgSizeSpec}.jpg`).then((notHide)=>
-                {
-                    forEachBtn.hidden = !notHide;
-                    if(notHide) e.parentNode.hidden = false;
-                });
-                forEachBtn.href = `https://i.ytimg.com/vi/${video_id}/${imgSizeSpec}.jpg`
-            });
-        });
-    }
-
-    document.addEventListener("yt-rendererstamper-finished", onPageUpdate)
-    document.addEventListener("yt-page-type-changed", onPageUpdate)
-    document.addEventListener("yt-navigate-start", onPageUpdate)
-    waitElementLoad("yt-page-navigation-progress",1,20,250)
-        .then((e)=>{new MutationObserver(onPageUpdate).observe(e, {attributes: true})})
-
-    console.log("[Youtube Cover] done");
+function getLocale() {
+  const { lang } = document.documentElement;
+  if (!/^zh/i.test(lang)) return 'en';
+  return /cn|hans/i.test(lang) ? 'sc' : 'tc';
 }
 
-console.log("[Youtube Cover] loading");
-waitElementLoad("#start div yt-icon.ytd-logo", 1, 10, 300).then(main)
+// ─────────────────────────────── UI ───────────────────────────────
 
+function createCoverMenu(t) {
+  const preview = h('img', { className: 'ytc-preview', hidden: true });
+  const showPreview = (url) => {
+    if (!settings.previewOn) return;
+    preview.src = url;
+    preview.hidden = false;
+  };
+  const hidePreview = () => { preview.hidden = true; };
 
+  const links = [];
+  const groups = SIZES.map(([label, prefix]) => {
+    const group = h('div', { className: 'ytc-item ytc-group' }, label);
+    const submenu = h('div', { className: 'ytc-menu' });
+    for (const variant of VARIANTS) {
+      const name = prefix + variant;
+      const anchor = h('a', {
+        className: 'ytc-item',
+        textContent: name,
+        target: '_blank',
+        onmouseenter: (event) => showPreview(event.currentTarget.href),
+        onmouseleave: hidePreview,
+      });
+      submenu.append(anchor);
+      links.push({ name, anchor, group });
+    }
+    group.append(submenu);
+    return group;
+  });
 
+  const previewState = h('b');
+  const renderPreviewState = () => {
+    const on = settings.previewOn;
+    previewState.textContent = on ? t.on : t.off;
+    previewState.className = on ? 'ytc-on' : 'ytc-off';
+  };
+  renderPreviewState();
+
+  const previewToggle = h('button', {
+    className: 'ytc-item',
+    onclick: () => {
+      settings.previewOn = !settings.previewOn;
+      renderPreviewState();
+    },
+  }, `${t.preview}: `, previewState);
+
+  const root = h('div', { id: 'ytc-root', hidden: true },
+    h('span', { className: 'ytc-trigger', textContent: t.cover }),
+    h('div', { className: 'ytc-menu' }, ...groups, previewToggle),
+    preview,
+  );
+
+  let controller;
+
+  function setVideo(videoId) {
+    controller?.abort();
+    controller = new AbortController();
+    const { signal } = controller;
+
+    root.hidden = !videoId;
+    if (!videoId) return;
+
+    for (const group of groups) group.hidden = true;
+    for (const { name, anchor, group } of links) {
+      anchor.href = thumbnailUrl(videoId, name);
+      anchor.hidden = true;
+      imageExists(anchor.href, signal).then((ok) => {
+        if (!ok || signal.aborted) return;
+        anchor.hidden = false;
+        group.hidden = false;
+      });
+    }
+  }
+
+  return { root, setVideo };
+}
+
+// ─────────────────────────────── main ───────────────────────────────
+
+async function main() {
+  const t = I18N[getLocale()];
+  const menu = createCoverMenu(t);
+  document.head.append(h('style', { textContent: CSS }));
+
+  const mount = async () => {
+    const atEnd = settings.atEnd;
+    const container = await waitFor(atEnd ? MOUNT.end : MOUNT.start);
+    if (atEnd) container.prepend(menu.root);
+    else container.append(menu.root);
+  };
+
+  let currentVideoId;
+  const onNavigate = () => {
+    const videoId = getVideoId();
+    if (videoId === currentVideoId) return;
+    currentVideoId = videoId;
+    menu.setVideo(videoId);
+  };
+
+  GM_registerMenuCommand(t.switchPosition, () => {
+    settings.atEnd = !settings.atEnd;
+    mount().catch(logError);
+  });
+
+  await mount();
+  onNavigate();
+
+  window.navigation?.addEventListener('currententrychange', onNavigate);
+  document.addEventListener('yt-navigate-finish', onNavigate);
+}
+
+main().catch(logError);
 
 
