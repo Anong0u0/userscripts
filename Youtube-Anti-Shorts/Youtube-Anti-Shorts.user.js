@@ -2,7 +2,7 @@
 // @name                Youtube Anti Shorts
 // @name:zh             Youtube Anti Shorts 反短片
 // @namespace           Anong0u0
-// @version             0.7.6.1
+// @version             0.8.0
 // @description         shorts is a shit, fuck you youtube
 // @description:zh      短片就是坨屎，去你的youtube
 // @author              Anong0u0
@@ -16,224 +16,104 @@
 // @license             MIT
 // ==/UserScript==
 
-console.log("[Anti Shorts] load start");
-
-let Hide_Shorts_Renderer = GM_getValue("Hide_Shorts_Renderer", true);
-let Hide_Shorts_Video = GM_getValue("Hide_Shorts_Video", true);
-let Redirect_Shorts_URL = GM_getValue("Redirect_Shorts_URL", true);
-
-Node.prototype.getParentElement = function(times = 0){let e=this;for(let i=0;i<times;i++)e=e.parentElement;return e;}
-NodeList.prototype.filter = Array.prototype.filter
-NodeList.prototype.slice = Array.prototype.slice
-
-const delay = (ms = 0) => {return new Promise((r)=>{setTimeout(r, ms)})}
-
-const waitElementLoad = (elementSelector, isSelectAll, tryTimes = 1, interval = 0) =>
-{
-    return new Promise(async (resolve, reject)=>
-    {
-        let t = 1, result;
-        while(true)
-        {
-            if(isSelectAll) {if((result = document.querySelectorAll(elementSelector)).length > 0) break;}
-            else {if(result = document.querySelector(elementSelector)) break;}
-
-            if(tryTimes>0 && ++t>tryTimes) {return reject(new Error("Wait Timeout"))}
-            await delay(interval);
-        }
-        resolve(result);
-    })
-}
-
-if (window.trustedTypes)
-{
-    const policy = trustedTypes.createPolicy("ytAntiShorts", {createHTML: (string) => string,});
-    Node.prototype.setHTML = function (html) {this.innerHTML = policy.createHTML(html)}
-}
-else Node.prototype.setHTML = function (html) {this.innerHTML = html}
-
-const fillRow = () =>
-{
-    if(window.location.pathname!="/feed/subscriptions") return;
-    console.log("[Anti Shorts] fill row count")
-    let row = document.querySelector("ytd-browse[page-subtype='subscriptions'] ytd-rich-grid-renderer > div#contents.ytd-rich-grid-renderer > ytd-rich-grid-row")
-    const rowCount = getComputedStyle(row).getPropertyValue("--ytd-rich-grid-items-per-row")
-    while(row.nextElementSibling?.tagName=="YTD-RICH-GRID-ROW")
-    {
-        const showedItem = row.querySelectorAll("ytd-rich-item-renderer").filter((e)=>getComputedStyle(e).display!="none")
-        let need = rowCount-showedItem.length
-        let nextRow = row
-        while(need>0 && nextRow.nextElementSibling!=null)
-        {
-            nextRow = nextRow.nextElementSibling
-            const rowContent = row.querySelector("div#contents.ytd-rich-grid-row")
-            for (const e of nextRow.querySelectorAll("ytd-rich-item-renderer"))
-            {
-                if (need == 0) break;
-                if (getComputedStyle(e).display != "none")
-                {
-                    rowContent.appendChild(e);
-                    need--;
-                }
-            }
-        }
-        row = row.nextElementSibling
-    }
-}
-
-const unfillRow = () =>
-{
-    if(window.location.pathname!="/feed/subscriptions") return;
-    console.log("[Anti Shorts] unfill row count")
-    let row = document.querySelector("ytd-browse[page-subtype='subscriptions'] ytd-rich-grid-renderer > div#contents.ytd-rich-grid-renderer > ytd-rich-grid-row")
-    const rowCount = getComputedStyle(row).getPropertyValue("--ytd-rich-grid-items-per-row")
-    while(row.nextElementSibling?.tagName=="YTD-RICH-GRID-ROW")
-    {
-        const rowContent = row.nextElementSibling.querySelector("div#contents.ytd-rich-grid-row")
-        row.querySelectorAll("ytd-rich-item-renderer").slice(rowCount).forEach((e)=>
-        {
-            rowContent.appendChild(e)
-        })
-        row = row.nextElementSibling
-    }
-}
-
-const debounce = ()=>
-{
-    clearTimeout(lockID)
-    lockID = setTimeout(() => {fillRow()}, 50);
-}
+"use strict";
 
 if((()=>{try{document.querySelector(":has(body)");return false;}catch{return true;}})())
 {
     alert(`[Anti Shorts] Warning:
 Your browser Does Not Support CSS4 selector (:has).
-Please update or change your browser.
-For Firefox users, please to go to "about:config" and enable "layout.css.has-selector.enabled" setting.`)
+Please update or change your browser.`)
 }
 
-let menuID = [], oldHref = null, lockID = null;
+const SHORTS_PATH = "/shorts/";
+const SHORTS_LINK = `a[href^="${SHORTS_PATH}"]`;
 
-const css =
-{
-    hideRenderer: document.createElement("style"),
-    hideVideo: document.createElement("style"),
-}
-css.hideRenderer.setHTML(`
-ytm-pivot-bar-item-renderer:has(.pivot-shorts),
-ytm-rich-section-renderer:has(a[href^='/shorts']),
-ytm-reel-shelf-renderer:has(a[href^='/shorts']),
-
-grid-shelf-view-model.ytGridShelfViewModelHost:has(a[href^='/shorts']),
-
-ytd-reel-shelf-renderer.style-scope:is(.ytd-item-section-renderer,.ytd-structured-description-content-renderer),
-ytd-mini-guide-entry-renderer[aria-label='Shorts'],
-ytd-rich-shelf-renderer[is-shorts],
-a.yt-simple-endpoint.style-scope.ytd-guide-entry-renderer[title='Shorts']
-{display:none !important}`);
-css.hideVideo.setHTML(`
-.is-shorts,
-ytm-reel-item-renderer:has(a[href^='/shorts']),
-ytm-video-with-context-renderer:has(a[href^='/shorts']),
-ytm-compact-video-renderer:has(a[href^='/shorts']),
-
-.ytGridShelfViewModelGridShelfItem:has(a[href^='/shorts']),
-
-[is-short],
-[is-shorts-grid] ytd-continuation-item-renderer,
-ytd-video-renderer:has(a[href^='/shorts']),
-ytd-reel-item-renderer:has(a[href^='/shorts']),
-ytd-rich-item-renderer:has(a[href^='/shorts']),
-ytd-grid-video-renderer:has(a[href^='/shorts']),
-ytd-compact-video-renderer:has(a[href^='/shorts']),
-ytd-search ytd-shelf-renderer:has(a[href^='/shorts']),
-ytd-browse ytd-item-section-renderer:has(yt-img-shadow#avatar):has(div#title-text):has(ytd-video-renderer):has(a[href^='/shorts'])
-{display:none !important}`);
-// ":has" selector is simple and "efficient", Use it instead of javascript DOM manipulation
-
-const onPageUpdate = () =>
-{
-    //console.log("[Anti Shorts] page updated");
-    if (oldHref != window.location.href)
-    {
-        oldHref = window.location.href;
-        toggle.redirect();
-    }
-}
-
-const toggle =
-{
-    renderer: ()=>
-    {
-        if(Hide_Shorts_Renderer) document.documentElement.append(css.hideRenderer);
-        else css.hideRenderer.remove();
+// rule latest update at live YouTube (2026-11-08)
+const FEATURES = {
+    Hide_Shorts_Renderer: {
+        label: "Hide Shorts Renderer",
+        css: `
+            ytd-rich-shelf-renderer[is-shorts],             /* desktop: home, subscriptions */
+            ytd-reel-shelf-renderer,                        /* desktop: history */
+            grid-shelf-view-model:has(${SHORTS_LINK}),      /* search: desktop + mobile */
+            ytm-rich-section-renderer:has(${SHORTS_LINK}),  /* mobile: home, subscriptions */
+            ytm-reel-shelf-renderer,                        /* mobile: subscriptions */
+            ytd-mini-guide-entry-renderer:has(${SHORTS_LINK}),
+            ytm-pivot-bar-item-renderer:has(.pivot-shorts), /* mobile bottom bar */
+            /* The full guide link has no href. Its title is localized (ja: ショート); its icon is not. */
+            ytd-guide-entry-renderer:has(a[title="Shorts"], path[d^="m13.467 1.19"])
+            { display: none !important; }`,
     },
-
-    video: async ()=>
-    {
-        if(Hide_Shorts_Video)
-        {
-            document.addEventListener("yt-rendererstamper-finished", debounce)
-            document.documentElement.append(css.hideVideo);
-            fillRow();
-        }
-        else
-        {
-            document.removeEventListener("yt-rendererstamper-finished", debounce)
-            css.hideVideo.remove();
-            unfillRow()
-        }
+    Hide_Shorts_Video: {
+        label: "Hide Shorts Video",
+        css: `
+            :is(
+                ytd-rich-item-renderer,                     /* desktop: home, subscriptions, channel */
+                ytd-video-renderer,                         /* desktop: history */
+                .ytGridShelfViewModelGridShelfItem,         /* search shelves: desktop + mobile */
+                ytm-video-with-context-renderer             /* mobile: search */
+            ):has(${SHORTS_LINK}),
+            ytm-shorts-lockup-view-model,                   /* tiles with no card around them */
+            ytm-shorts-lockup-view-model-v2,
+            /* Channel Shorts tab: with every tile hidden, this loader stays in view and fetches the whole tab. */
+            [is-shorts-grid] ytd-continuation-item-renderer
+            { display: none !important; }`,
     },
+    Redirect_Shorts_URL: {
+        label: "Redirect Shorts URL",
+    },
+};
 
-    redirect: ()=>
-    {
-        if(Redirect_Shorts_URL)
-        {
-            if(window.location.pathname.indexOf("/shorts/")!=-1)
-            {console.log("[Anti Shorts] redirected");window.location.replace(window.location.href.replace("/shorts/","/watch?v="));}
-        }
-    }
+const settings = Object.fromEntries(
+    Object.keys(FEATURES).map((key) => [key, GM_getValue(key, true)]),
+);
+
+const styles = Object.entries(FEATURES)
+.filter(([, { css }]) => css)
+.map(([key, { css }]) => {
+    const style = document.createElement("style");
+    style.textContent = css;
+    document.documentElement.append(style);
+    return [key, style];
+});
+
+
+// "/shorts/ID[/...][?query][#hash]" -> "/watch?v=ID[&query][#hash]"
+const SHORTS_URL = /^\/shorts\/([^/?#]+)[^?#]*(?:\?([^#]*))?(#.*)?/;
+
+function redirectShorts() {
+    if (!settings.Redirect_Shorts_URL) return;
+    const url = document.URL;
+    const path = url.indexOf("/", 8);
+    if (!url.startsWith(SHORTS_PATH, path)) return;
+    const [, id, query, hash = ""] = url.slice(path).match(SHORTS_URL) ?? [];
+    if (!id) return;
+    location.replace(`/watch?v=${id}${query ? "&" + query : ""}${hash}`);
 }
 
-const setMenu = ()=>
-{
-    menuID.forEach((e)=>{GM_unregisterMenuCommand(e)})
-    menuID = [];
-    menuID.push(GM_registerMenuCommand(`${Hide_Shorts_Renderer?"Dis":"En"}able "Hide Shorts Renderer"`, ()=>
-    {
-        Hide_Shorts_Renderer = !Hide_Shorts_Renderer;
-        GM_setValue("Hide_Shorts_Renderer", Hide_Shorts_Renderer);
-        toggle.renderer();
-        setMenu();
-    }))
-    menuID.push(GM_registerMenuCommand(`${Hide_Shorts_Video?"Dis":"En"}able "Hide Shorts Video"`, ()=>
-    {
-        Hide_Shorts_Video = !Hide_Shorts_Video;
-        GM_setValue("Hide_Shorts_Video", Hide_Shorts_Video);
-        toggle.video();
-        setMenu();
-    }))
-    menuID.push(GM_registerMenuCommand(`${Redirect_Shorts_URL?"Dis":"En"}able "Redirect Shorts URL"`, ()=>
-    {
-        Redirect_Shorts_URL = !Redirect_Shorts_URL;
-        GM_setValue("Redirect_Shorts_URL", Redirect_Shorts_URL);
-        toggle.redirect();
-        setMenu();
-    }))
+function apply() {
+    for (const [key, style] of styles) style.disabled = !settings[key];
+    redirectShorts();
 }
 
-console.log("[Anti Shorts] try to call function");
+let menuIds = [];
+function renderMenu() {
+    menuIds.forEach((id) => GM_unregisterMenuCommand(id));
+    menuIds = Object.entries(FEATURES).map(([key, { label }]) =>
+        GM_registerMenuCommand(`${settings[key] ? "Disable" : "Enable"} "${label}"`, () => {
+            settings[key] = !settings[key];
+            GM_setValue(key, settings[key]);
+            apply();
+            renderMenu();
+        }),
+    );
+}
 
-toggle.redirect();
-toggle.renderer();
-toggle.video();
-setMenu();
+apply();
+renderMenu();
 
 
-document.addEventListener("yt-page-data-fetched", onPageUpdate)
-document.addEventListener("yt-navigate-finish", onPageUpdate);
-waitElementLoad("yt-page-navigation-progress",false,40,250)
-    .then((e)=>{new MutationObserver(onPageUpdate).observe(e, {attributes: true});})
-window.addEventListener("state-change", onPageUpdate);
+if (window.navigation) window.navigation.addEventListener("currententrychange", redirectShorts);
+else document.addEventListener("yt-navigate-finish", redirectShorts);
 
-console.log("[Anti Shorts] loaded");
+
