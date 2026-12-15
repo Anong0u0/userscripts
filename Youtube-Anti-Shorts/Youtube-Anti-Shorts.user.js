@@ -2,7 +2,7 @@
 // @name                Youtube Anti Shorts
 // @name:zh             Youtube Anti Shorts 反短片
 // @namespace           Anong0u0
-// @version             0.8.0
+// @version             0.8.1
 // @description         shorts is a shit, fuck you youtube
 // @description:zh      短片就是坨屎，去你的youtube
 // @author              Anong0u0
@@ -18,14 +18,32 @@
 
 "use strict";
 
-if((()=>{try{document.querySelector(":has(body)");return false;}catch{return true;}})())
-{
-    alert(`[Anti Shorts] Warning:
-Your browser Does Not Support CSS4 selector (:has).
-Please update or change your browser.`)
+const SHORTS_PATH = "/shorts/";
+// "/shorts/ID[/...][?query][#hash]" -> "/watch?v=ID[&query][#hash]"
+const SHORTS_URL = /^\/shorts\/([^/?#]+)[^?#]*(?:\?([^#]*))?(#.*)?/;
+const settings = {
+    Redirect_Shorts_URL: GM_getValue("Redirect_Shorts_URL", true),
+};
+
+if (redirectShorts()) return;
+
+function redirectShorts() {
+    if (!settings.Redirect_Shorts_URL) return false;
+    const url = document.URL;
+    const path = url.indexOf("/", 8);
+    if (!url.startsWith(SHORTS_PATH, path)) return false;
+    const [, id, query, hash = ""] = url.slice(path).match(SHORTS_URL) ?? [];
+    if (!id) return false;
+    location.replace(`/watch?v=${id}${query ? "&" + query : ""}${hash}`);
+    return true;
 }
 
-const SHORTS_PATH = "/shorts/";
+if (!CSS.supports("selector(:has(*))")) {
+    alert(`[Anti Shorts] Warning:
+Your browser does not support :has().
+Please update or change your browser.`);
+}
+
 const SHORTS_LINK = `a[href^="${SHORTS_PATH}"]`;
 
 // rule latest update at live YouTube (2026-11-08)
@@ -64,36 +82,21 @@ const FEATURES = {
     },
 };
 
-const settings = Object.fromEntries(
-    Object.keys(FEATURES).map((key) => [key, GM_getValue(key, true)]),
-);
-
-const styles = Object.entries(FEATURES)
-.filter(([, { css }]) => css)
-.map(([key, { css }]) => {
-    const style = document.createElement("style");
-    style.textContent = css;
-    document.documentElement.append(style);
-    return [key, style];
-});
-
-
-// "/shorts/ID[/...][?query][#hash]" -> "/watch?v=ID[&query][#hash]"
-const SHORTS_URL = /^\/shorts\/([^/?#]+)[^?#]*(?:\?([^#]*))?(#.*)?/;
-
-function redirectShorts() {
-    if (!settings.Redirect_Shorts_URL) return;
-    const url = document.URL;
-    const path = url.indexOf("/", 8);
-    if (!url.startsWith(SHORTS_PATH, path)) return;
-    const [, id, query, hash = ""] = url.slice(path).match(SHORTS_URL) ?? [];
-    if (!id) return;
-    location.replace(`/watch?v=${id}${query ? "&" + query : ""}${hash}`);
+for (const key of Object.keys(FEATURES)) {
+    settings[key] ??= GM_getValue(key, true);
 }
 
-function apply() {
+const styles = Object.entries(FEATURES)
+    .filter(([, { css }]) => css)
+    .map(([key, { css }]) => {
+        const style = document.createElement("style");
+        style.textContent = css;
+        document.documentElement.append(style);
+        return [key, style];
+    });
+
+function applyStyles() {
     for (const [key, style] of styles) style.disabled = !settings[key];
-    redirectShorts();
 }
 
 let menuIds = [];
@@ -103,17 +106,15 @@ function renderMenu() {
         GM_registerMenuCommand(`${settings[key] ? "Disable" : "Enable"} "${label}"`, () => {
             settings[key] = !settings[key];
             GM_setValue(key, settings[key]);
-            apply();
+            if (key === "Redirect_Shorts_URL") redirectShorts();
+            else applyStyles();
             renderMenu();
         }),
     );
 }
 
-apply();
+applyStyles();
 renderMenu();
-
 
 if (window.navigation) window.navigation.addEventListener("currententrychange", redirectShorts);
 else document.addEventListener("yt-navigate-finish", redirectShorts);
-
-
