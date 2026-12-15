@@ -4,11 +4,11 @@
 // @name:zh-TW           B站搜尋：過濾無關推薦 + 恢復分區篩選
 // @name:en              Bilibili Search: Block Unrelated Recommendations + Restore Category Filter
 // @namespace            Anong0u0
-// @version              1.0.0
-// @description          让B站搜索不再混入个性化推荐（自动加上「发布时间：全部」筛选），找回被移除的分区筛选，可隐藏标题没有关键词高亮的结果。控制项以原生样式整合在「更多筛选」中。
-// @description:zh-CN    让B站搜索不再混入个性化推荐（自动加上「发布时间：全部」筛选），找回被移除的分区筛选，可隐藏标题没有关键词高亮的结果。控制项以原生样式整合在「更多筛选」中。
-// @description:zh-TW    讓B站搜尋不再混入個人化推薦（自動加上「發布時間：全部」篩選），找回被移除的分區篩選，可隱藏標題沒有關鍵字高亮的結果。控制項以原生樣式整合在「更多筛选」中。
-// @description:en       Stops Bilibili search from padding results with personalized recommendations (by applying an all-time publish-date filter), restores the removed category filter, and can hide results without a keyword highlight. Controls blend into the native filter panel.
+// @version              1.1.0
+// @description          让B站搜索不再混入个性化推荐，找回被移除的分区筛选，可隐藏标题没有关键词高亮的结果。控制项整合在「更多筛选」中。
+// @description:zh-CN    让B站搜索不再混入个性化推荐，找回被移除的分区筛选，可隐藏标题没有关键词高亮的结果。控制项整合在「更多筛选」中。
+// @description:zh-TW    讓B站搜尋不再混入個人化推薦，找回被移除的分區篩選，可隱藏標題沒有關鍵字高亮的結果。控制項整合在「更多筛选」中。
+// @description:en       Stops Bilibili search from padding results with personalized recommendations, restores the removed category filter, and can hide results without a keyword highlight. Controls blend into the native filter panel.
 // @author               Anong0u0
 // @license              MIT
 // @icon                 https://www.bilibili.com/favicon.ico
@@ -170,34 +170,40 @@ const PARTITIONS = parsePartitions(`
 11 电视剧|185 国产剧|187 海外剧
 `);
 
+const MD5_SHIFTS = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
+const MD5_CONSTS = Int32Array.from({ length: 64 }, (_, i) => Math.abs(Math.sin(i + 1)) * 2 ** 32);
+
 /**
  * Web Crypto 不提供 MD5，WBI 簽章又需要它。
  * @param {string} text
  */
 const md5 = (text) => {
   const bytes = new TextEncoder().encode(text);
-  const words = new Uint32Array((((bytes.length + 8) >>> 6) + 1) * 16);
-  bytes.forEach((byte, i) => (words[i >> 2] |= byte << ((i % 4) * 8)));
-  words[bytes.length >> 2] |= 0x80 << ((bytes.length % 4) * 8);
+  const padded = new Uint8Array((((bytes.length + 8) >> 6) + 1) * 64);
+  padded.set(bytes);
+  padded[bytes.length] = 0x80;
+  const words = new Int32Array(padded.buffer);
   words[words.length - 2] = bytes.length * 8;
-  const shifts = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
-  const consts = Array.from({ length: 64 }, (_, i) => Math.floor(Math.abs(Math.sin(i + 1)) * 2 ** 32) >>> 0);
-  const state = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476];
+  const state = Int32Array.of(0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476);
   for (let offset = 0; offset < words.length; offset += 16) {
     let [a, b, c, d] = state;
     for (let i = 0; i < 64; i++) {
-      const round = i >> 4;
-      const f = [(b & c) | (~b & d), (d & b) | (~d & c), b ^ c ^ d, c ^ (b | ~d)][round];
-      const g = [i, (5 * i + 1) % 16, (3 * i + 5) % 16, (7 * i) % 16][round];
-      const sum = (a + f + consts[i] + words[offset + g]) >>> 0;
-      const shift = shifts[round * 4 + (i % 4)];
-      [a, b, c, d] = [d, (b + ((sum << shift) | (sum >>> (32 - shift)))) >>> 0, b, c];
+      const mix =
+        i < 16 ? (b & c) | (~b & d) : i < 32 ? (d & b) | (~d & c) : i < 48 ? b ^ c ^ d : c ^ (b | ~d);
+      const pick = i < 16 ? i : i < 32 ? 5 * i + 1 : i < 48 ? 3 * i + 5 : 7 * i;
+      const sum = (a + mix + MD5_CONSTS[i] + words[offset + (pick & 15)]) | 0;
+      const shift = MD5_SHIFTS[((i >> 4) << 2) | (i & 3)];
+      a = d;
+      d = c;
+      c = b;
+      b = (b + ((sum << shift) | (sum >>> (32 - shift)))) | 0;
     }
-    [a, b, c, d].forEach((v, i) => (state[i] = (state[i] + v) >>> 0));
+    state[0] += a;
+    state[1] += b;
+    state[2] += c;
+    state[3] += d;
   }
-  return state
-    .map((v) => [0, 8, 16, 24].map((s) => ((v >>> s) & 255).toString(16).padStart(2, '0')).join(''))
-    .join('');
+  return Array.from(new Uint8Array(state.buffer), (v) => v.toString(16).padStart(2, '0')).join('');
 };
 
 const MIXIN_ORDER = [
@@ -218,12 +224,11 @@ const mixinKey = (imgKey, subKey) =>
 /**
  * @param {URL} url
  * @param {string} key
- * @param {number} nowSec
  */
-const signWbi = (url, key, nowSec) => {
+const signWbi = (url, key) => {
   const signed = new URL(url);
   signed.searchParams.delete('w_rid');
-  signed.searchParams.set('wts', String(nowSec));
+  signed.searchParams.set('wts', String(Math.round(Date.now() / 1000)));
   const query = [...signed.searchParams.keys()]
     .sort()
     .map(
@@ -298,41 +303,124 @@ const go = (target) => {
   return true;
 };
 
-// 直接打開的搜尋頁由伺服器渲染，只能在最早的時機導向；頁內搜尋交給下面的路由守衛。
-// 導向後下面的初始化仍會執行，沒有副作用，所以不用提前結束。
-if (settings.pubtime) go(withPubtime(location.href, Date.now()));
-
-// B 站前端會丟掉 tids，後端仍支援：在 B 站自己的請求加上 tids 並重新簽章，結果照樣由 B 站渲染。
-const SEARCH_API = /\/x\/web-interface\/wbi\/search\/(?:type|all\/v2)$/;
+const SEARCH_API = /\/x\/web-interface\/wbi\/search\/(type|all\/v2)(?=\?|$)/;
 /** @param {string} name */
 const storedKey = (name) => (localStorage.getItem(name) ?? '').split('/').pop()?.split('.')[0] ?? '';
+const wbiKey = () => mixinKey(storedKey('wbi_img_url'), storedKey('wbi_sub_url'));
+
+/**
+ * 先備好、等 B 站啟動時來拿的回應，各用一次。
+ * @type {Map<string, { params: string[][], response: Promise<Response | null> }>}
+ */
+const prepared = new Map();
 let warnedNoKey = false;
 const nativeFetch = window.fetch;
-window.fetch = (input, init) => {
+
+/**
+ * B 站前端會丟掉 tids，後端仍支援：在 B 站自己的請求加上 tids 並重新簽章，結果照樣由 B 站渲染。
+ * @param {string} api
+ * @param {URL} url
+ * @param {RequestInfo | URL} input
+ * @param {RequestInit} [init]
+ */
+const fetchSearch = async (api, url, input, init) => {
   const tids = activeTids();
-  if (tids) {
-    const url = new URL(input instanceof Request ? input.url : String(input), location.href);
-    const isVideoSearch =
-      SEARCH_API.test(url.pathname) &&
-      (url.pathname.endsWith('/all/v2') || url.searchParams.get('search_type') === 'video');
-    const key = mixinKey(storedKey('wbi_img_url'), storedKey('wbi_sub_url'));
-    if (isVideoSearch && key.length === 32) {
+  if (tids && (api === 'all/v2' || url.searchParams.get('search_type') === 'video')) {
+    const key = wbiKey();
+    if (key.length === 32) {
       url.searchParams.set('tids', String(tids));
-      const signed = signWbi(url, key, Math.round(Date.now() / 1000)).href;
-      return nativeFetch.call(window, input instanceof Request ? new Request(signed, input) : signed, init);
-    }
-    if (isVideoSearch && !warnedNoKey) {
+      const signed = signWbi(url, key).href;
+      input = input instanceof Request ? new Request(signed, input) : signed;
+    } else if (!warnedNoKey) {
       warnedNoKey = true;
       console.warn(LOG, t.noWbiKey);
     }
   }
-  return nativeFetch.call(window, input, init);
+  const ready = prepared.get(api);
+  prepared.delete(api);
+  const matches = ready?.params.every(([name, value]) => url.searchParams.get(name) === value);
+  return (matches && (await ready?.response)) || nativeFetch.call(window, input, init);
 };
+
+window.fetch = (input, init) => {
+  const address = input instanceof Request ? input.url : String(input);
+  const api = SEARCH_API.exec(address)?.[1];
+  return api
+    ? fetchSearch(api, new URL(address, location.href), input, init)
+    : nativeFetch.call(window, input, init);
+};
+
+let serverRendered = true;
+
+/**
+ * 直接打開的搜尋頁，第 1 頁由伺服器渲染、沒有篩選。重新載入要再等一整頁，所以改成搶先請求正確的結果，
+ * 並丟掉頁面內嵌的舊結果，B 站啟動時就會重新請求並拿到它。條件不符或 B 站改版時退回重新載入。
+ * @param {string | null} target
+ */
+const openFiltered = (target) => {
+  if (!target) return;
+  const { pathname, searchParams } = new URL(target);
+  const key = wbiKey();
+  const isPlain =
+    pathname === '/all' && !['page', 'order', 'duration'].some((name) => searchParams.has(name));
+  if (!isPlain || key.length !== 32 || '__pinia' in window) {
+    go(target);
+    return;
+  }
+
+  const api = new URL('https://api.bilibili.com/x/web-interface/wbi/search/type');
+  const tids = activeTids();
+  const keyword = searchParams.get('keyword') ?? '';
+  api.search = new URLSearchParams({
+    search_type: 'video',
+    keyword,
+    page: '1',
+    page_size: '42',
+    ad_resource: '5654',
+    pubtime_begin_s: searchParams.get('pubtime_begin_s') ?? '',
+    pubtime_end_s: searchParams.get('pubtime_end_s') ?? '',
+    ...(tids && { tids: String(tids) }),
+  }).toString();
+  const response = nativeFetch
+    .call(window, signWbi(api, key).href, { credentials: 'include' })
+    .then(async (res) => ((await res.clone().json()).data?.result ? res : null))
+    .catch(() => null);
+  prepared.set('type', { params: [...api.searchParams], response });
+
+  history.replaceState(history.state, '', target);
+  html.toggleAttribute('data-bsc-stale', true);
+  /** @type {any} */
+  let state;
+  Object.defineProperty(window, '__pinia', {
+    configurable: true,
+    get: () => state,
+    set: (value) => {
+      state = value;
+      const data = value?.searchResponse?.searchAllResponse;
+      if (!data || !value.searchTypeResponse) {
+        go(target);
+        return;
+      }
+      // all/v2 本來就不帶時間篩選，內容跟內嵌的相同，不用再請求一次
+      prepared.set('all/v2', {
+        params: [['keyword', keyword]],
+        response: Promise.resolve(Response.json({ code: 0, message: 'OK', ttl: 1, data })),
+      });
+      delete value.searchResponse;
+      delete value.searchTypeResponse;
+      serverRendered = false;
+      document.querySelector('.search-page')?.replaceChildren();
+      html.removeAttribute('data-bsc-stale');
+    },
+  });
+};
+if (settings.pubtime) openFiltered(withPubtime(location.href, Date.now()));
 
 const NO_HIGHLIGHT = `${CELL}:has(${CARD}):not(:has(${HIGHLIGHT}))`;
 const style = document.createElement('style');
 style.textContent = `html[data-bsc-hide] ${NO_HIGHLIGHT}, html[data-bsc-strict] ${NO_HIGHLIGHT},
   html[data-bsc-strict] [data-bsc-partial] { display: none !important; }
+  html[data-bsc-stale] .search-page { visibility: hidden; }
   .more-conditions > .search-condition-row:has(> .search-channel-item) { display: none !important; }
   /* 虛線底線是「滑鼠移上去有說明」的慣例提示 */
   .bsc-row > [aria-pressed] { text-decoration: underline dotted; text-underline-offset: 4px; }`;
@@ -473,7 +561,7 @@ const applyModes = () => {
   // 搜尋列本身不會被重建；只有嚴格模式需要跟著結果重新標記，才監看整頁
   observer.disconnect();
   const target = settings.strict ? document.getElementById('app') : document.querySelector('.search-header');
-  observer.observe(target ?? document.body, { childList: true, subtree: true });
+  observer.observe(target ?? html, { childList: true, subtree: true });
   if (settings.strict) markPartial();
 };
 applyModes();
@@ -506,12 +594,14 @@ const whenVueReady = (fn, tries = 100) => {
 };
 
 const onReady = () => {
+  // 內嵌資料一直沒出現，代表 B 站改版了
+  if (html.hasAttribute('data-bsc-stale') && go(location.href)) return;
   renderFilterRows();
   applyModes();
   whenVueReady(() => {
     guardRoutes();
     // 第 1 頁由伺服器渲染、不帶分區，讓 B 站在頁內重搜一次
-    if (activeTids() && SEARCH_PATH.test(location.pathname)) researchInPage();
+    if (serverRendered && activeTids() && SEARCH_PATH.test(location.pathname)) researchInPage();
   });
 };
 // 腳本管理器偶爾會在 DOMContentLoaded 之後才注入
