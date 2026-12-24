@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "scripts": {
+    "test": "eslint . && node --test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "jsdom": "^31.3.0"
+  }
+}

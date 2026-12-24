@@ -16,3 +16,12 @@
 | [雲科一鍵填寫工作日誌](https://greasyfork.org/scripts/499328) | 😎輕鬆一鍵自動填寫 | [查看](%E9%9B%B2%E7%A7%91%E4%B8%80%E9%8D%B5%E5%A1%AB%E5%AF%AB%E5%B7%A5%E4%BD%9C%E6%97%A5%E8%AA%8C/%E9%9B%B2%E7%A7%91%E4%B8%80%E9%8D%B5%E5%A1%AB%E5%AF%AB%E5%B7%A5%E4%BD%9C%E6%97%A5%E8%AA%8C.user.js) | Beerware |
 | [小說語音朗讀](https://greasyfork.org/scripts/528151) | 小說朗讀腳本，支援朗讀控制與句子點擊切換 | [查看](%E5%B0%8F%E8%AA%AA%E8%AA%9E%E9%9F%B3%E6%9C%97%E8%AE%80/%E5%B0%8F%E8%AA%AA%E8%AA%9E%E9%9F%B3%E6%9C%97%E8%AE%80.user.js) | Beerware |
 | [B站增強點讚投幣記錄](https://greasyfork.org/scripts/610990) | 把點讚、投幣記錄變成原生收藏夾，可翻頁、搜尋、排序，並在本機持續累積。 | [查看](B%E7%AB%99%E5%A2%9E%E5%BC%B7%E9%BB%9E%E8%AE%9A%E6%8A%95%E5%B9%A3%E8%A8%98%E9%8C%84/B%E7%AB%99%E5%A2%9E%E5%BC%B7%E9%BB%9E%E8%AE%9A%E6%8A%95%E5%B9%A3%E8%A8%98%E9%8C%84.user.js) | MIT |
+
+## 開發
+
+```bash
+npm ci
+npm test
+```
+
+`npm test` 會檢查每支腳本的語法、必要標頭，以及內容改了有沒有加 `@version`。腳本自己的測試放在該資料夾的 `tests/*.test.mjs`，會自動一起跑。
