@@ -2,7 +2,7 @@
 // @name                Youtube Anti Shorts
 // @name:zh             Youtube Anti Shorts 反短片
 // @namespace           Anong0u0
-// @version             0.8.1
+// @version             0.8.2
 // @description         shorts is a shit, fuck you youtube
 // @description:zh      短片就是坨屎，去你的youtube
 // @author              Anong0u0
@@ -21,9 +21,14 @@
 const SHORTS_PATH = "/shorts/";
 // "/shorts/ID[/...][?query][#hash]" -> "/watch?v=ID[&query][#hash]"
 const SHORTS_URL = /^\/shorts\/([^/?#]+)[^?#]*(?:\?([^#]*))?(#.*)?/;
+const REDIRECTED = "anti-shorts-redirected";
 const settings = {
     Redirect_Shorts_URL: GM_getValue("Redirect_Shorts_URL", true),
 };
+
+// Since 2026-12 some accounts get a 303 from /watch?v=<Short> back to /shorts/. Redirecting it again would loop.
+const bounced = location.pathname.startsWith(SHORTS_PATH) && sessionStorage.getItem(REDIRECTED);
+sessionStorage.removeItem(REDIRECTED);
 
 if (redirectShorts()) return;
 
@@ -33,7 +38,8 @@ function redirectShorts() {
     const path = url.indexOf("/", 8);
     if (!url.startsWith(SHORTS_PATH, path)) return false;
     const [, id, query, hash = ""] = url.slice(path).match(SHORTS_URL) ?? [];
-    if (!id) return false;
+    if (!id || id === bounced) return false;
+    sessionStorage.setItem(REDIRECTED, id);
     location.replace(`/watch?v=${id}${query ? "&" + query : ""}${hash}`);
     return true;
 }
@@ -46,7 +52,7 @@ Please update or change your browser.`);
 
 const SHORTS_LINK = `a[href^="${SHORTS_PATH}"]`;
 
-// rule latest update at live YouTube (2026-11-08)
+// rule latest update at live YouTube (2026-12-25)
 const FEATURES = {
     Hide_Shorts_Renderer: {
         label: "Hide Shorts Renderer",
@@ -69,12 +75,17 @@ const FEATURES = {
                 ytd-rich-item-renderer,                     /* desktop: home, subscriptions, channel */
                 ytd-video-renderer,                         /* desktop: history */
                 .ytGridShelfViewModelGridShelfItem,         /* search shelves: desktop + mobile */
+                yt-lockup-view-model,                       /* desktop: watch */
+                ytm-rich-item-renderer,                     /* mobile: hashtag */
+                ytm-compact-video-renderer,                 /* mobile: history, channel search */
+                .ytwHorizontalShelfViewModelItems > *,      /* mobile: You */
                 ytm-video-with-context-renderer             /* mobile: search */
             ):has(${SHORTS_LINK}),
-            ytm-shorts-lockup-view-model,                   /* tiles with no card around them */
+            ytm-shorts-lockup-view-model,                   /* tiles whose card is not listed above */
             ytm-shorts-lockup-view-model-v2,
-            /* Channel Shorts tab: with every tile hidden, this loader stays in view and fetches the whole tab. */
-            [is-shorts-grid] ytd-continuation-item-renderer
+            /* Channel Shorts tab: with every tile hidden, its loader stays in view and fetches the whole tab. */
+            [is-shorts-grid] ytd-continuation-item-renderer,
+            .is-shorts ytm-continuation-item-renderer
             { display: none !important; }`,
     },
     Redirect_Shorts_URL: {
@@ -115,6 +126,28 @@ function renderMenu() {
 
 applyStyles();
 renderMenu();
+
+// Same as YouTube's own video links. Without rootVe the video loads but does not start.
+function watchEndpoint(videoId) {
+    const url = `/watch?v=${videoId}`;
+    return {
+        commandMetadata: { webCommandMetadata: { url, webPageType: "WEB_PAGE_TYPE_WATCH", rootVe: 3832 } },
+        watchEndpoint: { videoId },
+    };
+}
+
+// Desktop: a clicked Short opens as a normal video. No page load, so it is fast and no 303 applies.
+document.addEventListener("yt-navigate", ({ detail }) => {
+    const id = detail?.endpoint?.reelWatchEndpoint?.videoId;
+    if (id && settings.Redirect_Shorts_URL) detail.endpoint = watchEndpoint(id);
+}, true);
+
+// Desktop: a bounced Short. YouTube drops a navigation sent before its own first one finishes.
+if (bounced) document.addEventListener("yt-navigate-finish", () => {
+    if (!settings.Redirect_Shorts_URL || !location.pathname.startsWith(SHORTS_PATH + bounced)) return;
+    const detail = { endpoint: watchEndpoint(bounced) };
+    document.querySelector("ytd-app")?.dispatchEvent(new CustomEvent("yt-navigate", { detail }));
+});
 
 if (window.navigation) window.navigation.addEventListener("currententrychange", redirectShorts);
 else document.addEventListener("yt-navigate-finish", redirectShorts);
