@@ -8,8 +8,8 @@ import { JSDOM } from "jsdom";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const { document } = new JSDOM(`<div><input id="player-ratio-switch"></div>`).window;
 const page = { on() {} };
-const script = new Function("GM_getResourceText", "document", "$", "localStorage", `${read("../jpmarumaru-羅馬拼音歌詞.user.js")}; return { romanize, segment, toShape };`);
-const { romanize, segment, toShape } = script(() => read("../dictionary.txt"), document, () => page, {});
+const script = new Function("GM_getResourceText", "document", "$", "localStorage", "indexedDB", `${read("../jpmarumaru-羅馬拼音歌詞.user.js")}; return { romanize, segment, toShape };`);
+const { romanize, segment, toShape } = script(() => read("../dictionary.txt"), document, () => page, {}, { deleteDatabase() {} });
 const byWord = (html) => romanize(html).replaceAll("<i> </i>", "");
 const bySyllable = (html) => romanize(html).replaceAll("<i> </i>", " ");
 
@@ -19,11 +19,16 @@ for (const [title, cases] of Object.entries({
     拼寫: {
         しゃしん: "shashin", まっちゃ: "matcha", ファン: "fan", ティー: "ti-", スィート: "si-to", ウィンク: "winku",
         トゥナイト: "tunaito", フュージョン: "fyu-jon", ヴァイオリン: "vaiorin", ねぇ: "nee", きんいろ: "kin'iro", つづく: "tsuzuku",
+        こゝろ: "kokoro", などゝ: "nado to", "たゞ一人(ひとり)": "tada hitori", いすゞ: "isuzu", バナヽ: "banana",
     },
     助詞: {
         "葉(は)は海(うみ)へ": "ha wa umi e", 言葉はいらない: "言葉 wa iranai", それはね: "sore wa ne", こんにちは: "konnichi wa",
         "君(きみ)とはしゃいだ夏(なつ)": "kimi to hashaida natsu", もうはなさないよ: "mou hanasanai yo", へいきなふり: "heiki na furi",
         "大空(おおぞら)にはばたいて": "oozora ni habataite", "君(きみ)はしゃべらない": "kimi wa shaberanai",
+    },
+    促音後的空格: {
+        "パッと咲(さ)いて": "patto saite", ドキッとした: "dokitto shita", ちょッと: "chotto", "あっ と": "a to",
+        "あっ君(きみ)だ": "a kimi da", "ほらっ見(み)て": "hora mite", いやっやめて: "iya yamete", あっとまれ: "a tomare", "あっ手(て)が": "a te ga",
     },
     活用: {
         "壊(こわ)した": "kowashita", "奏(かな)でる": "kanaderu", "微笑(ほほえ)みながら": "hohoeminagara", "行(い)かなきゃ": "ikanakya",
@@ -43,7 +48,7 @@ for (const [title, cases] of Object.entries({
 
 test("逐音", () => {
     for (const [text, expected] of Object.entries({
-        "気持(きも)ち": "ki mo chi", きっと: "ki tto", あっ: "a", ラーメン: "ra- me n", きんえん: "ki n' e n", キャンディー: "kya n di-",
+        "気持(きも)ち": "ki mo chi", きっと: "ki tto", キラッと: "ki ra tto", あっ: "a", ラーメン: "ra- me n", きんえん: "ki n' e n", キャンディー: "kya n di-",
         "baby 君(きみ)は": "baby ki mi wa",
     })) assert.equal(bySyllable(ruby(text)), expected, text);
 });

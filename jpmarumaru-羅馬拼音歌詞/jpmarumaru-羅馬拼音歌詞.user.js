@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           jpmarumaru 羅馬拼音歌詞
 // @namespace      Anong0u0
-// @version        2.2.0
+// @version        2.2.1
 // @description    讓 marumaru 日文歌詞能以羅馬拼音形式出現
 // @author         Anong0u0
 // @match          https://www.marumaru-x.com/japanese-song/play-*
@@ -56,6 +56,7 @@ Object.assign(ROMAJI, { ん: 'n', ー: '-' });
 
 const toRomaji = text => text
     .replace(/[ァ-ヴ]/g, char => String.fromCharCode(char.charCodeAt() - 0x60))
+    .replace(/\u2009?っ\u2009(?=と(?![ぁ-ゔ]))/g, 'っ')    // パッと、ドキッと：助詞 と 接在促音後面不空，才疊得到子音
     .replace(/ん(?=[あいうえおやゆよ])/g, "n'")
     .replace(/(?<=[ぁ-ゔー'])(?<!っ)(?=[ぁ-ゔ]|n')(?![ぁぃぅぇぉゃゅょゎ])/g, '<i> </i>')    // 音之間的空格，逐音才顯示
     .replace(/[ぁ-ゔ][ぁぃぅぇぉゃゅょゎ]|[ぁ-ゔー]/g, kana => ROMAJI[kana] ?? kana.replace(/./g, char => ROMAJI[char] ?? char))
@@ -98,7 +99,9 @@ function segment(text, shape) {
 const template = document.createElement('template');
 
 function romanize(html) {
-    template.innerHTML = html;
+    // 重複記號：ゝ 重複前一個假名的清音、ゞ 重複成濁音（こゝろ、などゝ、たゞ）
+    template.innerHTML = html.replace(/([ぁ-ゔァ-ヴ])([ゝヽゞヾ])/g, (_, kana, mark) =>
+        kana + (kana.normalize('NFD').replace('\u3099', '') + mark.normalize('NFD').slice(1)).normalize());
     const readings = [];    // 漢字的讀音放在第一個字，其餘留空，不會從中斷開
     let text = '', shapes = '';
     for (const node of template.content.childNodes) {
@@ -111,7 +114,8 @@ function romanize(html) {
     for (const { 0: phrase, index } of text.matchAll(/[ぁ-ゟァ-ヿ一-鿿々〆a-zA-Z0-9'’]+/g))
         for (const { start, type, spaced } of segment(phrase, shapes.slice(index))) {
             const i = index + start;
-            if (i in readings) readings[i] = (spaced ? ' ' : '') + (PARTICLES[type] ?? readings[i]);
+            // 斷詞的空格用 \u2009，和歌詞原有的空格分開
+            if (i in readings) readings[i] = (spaced ? '\u2009' : '') + (PARTICLES[type] ?? readings[i]);
         }
     return toRomaji(readings.join(''));
 }
@@ -143,3 +147,5 @@ $(document).on('ajaxComplete', (event, xhr, { url }) => {
         for (const type of ['Lyrics', 'Lyrics1', 'Lyrics11', 'Lyrics2', 'Lyrics21', 'Lyrics4']) line[type] += romaji;
     }
 });
+
+indexedDB.deleteDatabase('naist-jdic');    // 1.x 留下的字典，約 90 MB
