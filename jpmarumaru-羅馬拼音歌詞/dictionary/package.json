@@ -1,0 +1,15 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "corpus": "python3 corpus.py",
+    "label": "node label.mjs",
+    "train": "node --max-old-space-size=5000 train.mjs && node pack.mjs",
+    "build": "npm run corpus && npm run label && npm run train"
+  },
+  "dependencies": {
+    "lindera-wasm-unidic-nodejs": "2.3.4",
+    "mecab-ipadic-seed": "0.0.2",
+    "sudachi-wasm333": "1.0.4"
+  }
+}
