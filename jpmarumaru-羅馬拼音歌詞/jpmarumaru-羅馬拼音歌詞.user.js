@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           jpmarumaru 羅馬拼音歌詞
 // @namespace      Anong0u0
-// @version        2.1.0
+// @version        2.2.0
 // @description    讓 marumaru 日文歌詞能以羅馬拼音形式出現
 // @author         Anong0u0
 // @match          https://www.marumaru-x.com/japanese-song/play-*
@@ -57,7 +57,7 @@ Object.assign(ROMAJI, { ん: 'n', ー: '-' });
 const toRomaji = text => text
     .replace(/[ァ-ヴ]/g, char => String.fromCharCode(char.charCodeAt() - 0x60))
     .replace(/ん(?=[あいうえおやゆよ])/g, "n'")
-    .replace(/(?<=[ぁ-ゔー'])(?<!っ)(?=[ぁ-ゔ]|n')(?![ぁぃぅぇぉゃゅょゎ])/g, '<i> </i>')    // 音之間的空格，選「逐音」才顯示
+    .replace(/(?<=[ぁ-ゔー'])(?<!っ)(?=[ぁ-ゔ]|n')(?![ぁぃぅぇぉゃゅょゎ])/g, '<i> </i>')    // 音之間的空格，逐音才顯示
     .replace(/[ぁ-ゔ][ぁぃぅぇぉゃゅょゎ]|[ぁ-ゔー]/g, kana => ROMAJI[kana] ?? kana.replace(/./g, char => ROMAJI[char] ?? char))
     .replace(/っ(?=([b-df-hj-np-tv-z]))/g, (_, next) => next === 'c' ? 't' : next)
     .replace(/(<i> <\/i>)?っ/g, '')
@@ -118,16 +118,23 @@ function romanize(html) {
 
 document.head.insertAdjacentHTML('beforeend', `<style>
     .romaji { word-break: normal }
-    .lyrics-source .romaji, :root:not(:has(#romaji-switch:checked)) .romaji i { display: none }
+    .lyrics-source .romaji, [data-romaji=off] .romaji, [data-romaji=word] .romaji i { display: none }
+    #romaji-switch { grid-template-columns: repeat(3, 1fr) }
+    #romaji-switch::before { width: calc(100% / 3) }
+    [data-romaji=word] #romaji-switch::before { left: calc(100% / 3) }
+    [data-romaji=syllable] #romaji-switch::before { left: calc(200% / 3) }
+    [data-mode] { color: white; transition: color .3s }
+    [data-romaji=off] [data-mode=off], [data-romaji=word] [data-mode=word], [data-romaji=syllable] [data-mode=syllable] { color: inherit }
 </style>`);
 
-document.querySelector('#player-ratio-switch').parentElement.insertAdjacentHTML('afterend', `<div>
-    <input type="checkbox" id="romaji-switch" class="toggle-checkbox">
-    <label for="romaji-switch" class="toggle-container my-0"><div>逐詞</div><div>逐音</div></label>
-</div>`);
-const romajiSwitch = document.querySelector('#romaji-switch');
-romajiSwitch.checked = localStorage.romajiSwitch === 'true';
-romajiSwitch.onchange = () => localStorage.romajiSwitch = romajiSwitch.checked;
+document.querySelector('#player-ratio-switch').parentElement.insertAdjacentHTML('afterend', `
+    <div id="romaji-switch" class="toggle-container" title="羅馬拼音">
+        <div data-mode="off">關閉</div><div data-mode="word">逐詞</div><div data-mode="syllable">逐音</div>
+    </div>`);
+
+const setMode = mode => { localStorage.romaji = document.documentElement.dataset.romaji = mode; };
+setMode(localStorage.romaji ?? 'word');
+document.querySelector('#romaji-switch').onclick = ({ target }) => target.dataset.mode && setMode(target.dataset.mode);
 
 $(document).on('ajaxComplete', (event, xhr, { url }) => {
     if (!url.endsWith('/get-lyrics')) return;
