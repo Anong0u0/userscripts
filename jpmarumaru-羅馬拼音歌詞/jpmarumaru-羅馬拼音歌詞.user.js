@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           jpmarumaru 羅馬拼音歌詞
 // @namespace      Anong0u0
-// @version        2.0.0
+// @version        2.1.0
 // @description    讓 marumaru 日文歌詞能以羅馬拼音形式出現
 // @author         Anong0u0
 // @match          https://www.marumaru-x.com/japanese-song/play-*
@@ -57,9 +57,10 @@ Object.assign(ROMAJI, { ん: 'n', ー: '-' });
 const toRomaji = text => text
     .replace(/[ァ-ヴ]/g, char => String.fromCharCode(char.charCodeAt() - 0x60))
     .replace(/ん(?=[あいうえおやゆよ])/g, "n'")
+    .replace(/(?<=[ぁ-ゔー'])(?<!っ)(?=[ぁ-ゔ]|n')(?![ぁぃぅぇぉゃゅょゎ])/g, '<i> </i>')    // 音之間的空格，選「逐音」才顯示
     .replace(/[ぁ-ゔ][ぁぃぅぇぉゃゅょゎ]|[ぁ-ゔー]/g, kana => ROMAJI[kana] ?? kana.replace(/./g, char => ROMAJI[char] ?? char))
     .replace(/っ(?=([b-df-hj-np-tv-z]))/g, (_, next) => next === 'c' ? 't' : next)
-    .replace(/っ/g, '')
+    .replace(/(<i> <\/i>)?っ/g, '')
     .replace(/\s+/g, ' ')
     .replace(/ (?=[!?,.)、。！？）」』”’…])|(?<=[(（「『“‘]) /g, '')
     .trim();
@@ -76,7 +77,7 @@ function candidates(rest, shape, isStart) {
     ];
 }
 
-const toShape = text => text.replace(/[ぁ-ゟ]/g, 'H').replace(/[一-鿿々〆0-9]+/g, run => 'K'.padEnd(run.length, 'k'));
+const toShape = text => text.replace(/[ぁ-ゟ]/g, 'H').replace(/[一-鿿々〆0-9]{1,8}/g, run => 'K'.padEnd(run.length, 'k'));
 
 // 總成本最低的斷法
 function segment(text, shape) {
@@ -115,7 +116,18 @@ function romanize(html) {
     return toRomaji(readings.join(''));
 }
 
-document.head.insertAdjacentHTML('beforeend', '<style>.lyrics-source .romaji { display: none }</style>');
+document.head.insertAdjacentHTML('beforeend', `<style>
+    .romaji { word-break: normal }
+    .lyrics-source .romaji, :root:not(:has(#romaji-switch:checked)) .romaji i { display: none }
+</style>`);
+
+document.querySelector('#player-ratio-switch').parentElement.insertAdjacentHTML('afterend', `<div>
+    <input type="checkbox" id="romaji-switch" class="toggle-checkbox">
+    <label for="romaji-switch" class="toggle-container my-0"><div>逐詞</div><div>逐音</div></label>
+</div>`);
+const romajiSwitch = document.querySelector('#romaji-switch');
+romajiSwitch.checked = localStorage.romajiSwitch === 'true';
+romajiSwitch.onchange = () => localStorage.romajiSwitch = romajiSwitch.checked;
 
 $(document).on('ajaxComplete', (event, xhr, { url }) => {
     if (!url.endsWith('/get-lyrics')) return;
