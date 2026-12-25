@@ -1,229 +1,253 @@
 // ==UserScript==
 // @name           marumaru 更換影片 與 歌詞播放延遲
 // @namespace      Anong0u0
-// @version        0.3.4
+// @version        1.0.0
 // @description    可更換 marumaru 片源為你指定的 youtube 影片，並且提供更精確的校時
 // @author         Anong0u0
 // @match          https://www.marumaru-x.com/*-song/play-*
 // @icon           https://www.google.com/s2/favicons?sz=64&domain=marumaru-x.com
-// @grant          GM_setValue
 // @grant          GM_getValue
+// @grant          GM_setValue
 // @run-at         document-start
+// @noframes
 // @license        Beerware
 // ==/UserScript==
 
-const delay = (ms = 0) => new Promise((r)=>{setTimeout(r, ms)})
-const waitElementLoad = (elementSelector, selectCount = 1, tryTimes = 1, interval = 0) =>
-{
-    return new Promise(async (resolve, reject)=>
-    {
-        let t = 1, result;
-        while(true)
-        {
-            if(selectCount != 1) {if((result = document.querySelectorAll(elementSelector)).length >= selectCount) break;}
-            else {if(result = document.querySelector(elementSelector)) break;}
+'use strict';
 
-            if(tryTimes>0 && ++t>tryTimes) return reject(new Error("Wait Timeout"));
-            await delay(interval);
-        }
-        resolve(result);
-    })
+const song = location.pathname.match(/\/(play-[\w-]+)\/?$/)?.[1];
+
+const parseVideo = text => text.trim().match(/(?:^|\/|[?&]v=)([\w-]{11})(?![\w-])/)?.[1];
+
+// Resolves to undefined when the video does not exist or cannot be embedded.
+const fetchTitle = id => fetch('https://www.youtube.com/oembed?format=json&url=https://youtu.be/' + id)
+    .then(response => response.json())
+    .then(data => data.title, () => {});
+
+async function showTitle(link, id) {
+    link.textContent = await fetchTitle(id) ?? link.textContent;
 }
 
-const id = GM_getValue("id", {})
-const songID = document.URL.split("/").pop()
+const read = key => GM_getValue(key, {})[song];
 
-// ===== 更改片源 ======
-
-if (songID in id) document.querySelectorAll("[data-video-id]").forEach((e)=>e.setAttribute("data-video-id", id[songID]))
-const oldLink = document.createElement("div")
-const newLink = document.createElement("div")
-const linkArea = document.querySelector(".alert")
-
-oldLink.innerHTML = linkArea.innerHTML
-oldLink.style.width = "max-content"
-newLink.style.width = "max-content"
-linkArea.innerHTML=""
-linkArea.append(oldLink)
-if (songID in id)
-{
-    oldLink.style["text-decoration"] = "line-through"
-    newLink.innerHTML = `替換影片：<a href="https://youtu.be/${id[songID]}" target="_blank">https://youtu.be/${id[songID]}</a>`
-    linkArea.append(newLink)
+function save(key, value) {
+    GM_setValue(key, { ...GM_getValue(key, {}), [song]: value });
 }
 
-const button = document.createElement("div")
-button.style = "position: absolute;top: 0;width: 100%;height: 100%;display: flex;align-items: center;margin-left: 8px"
-button.innerHTML = `<button type="button" class="btn btn-dark ml-4"><i class="bi bi-arrow-repeat"></i>更換影片</button>`
-new ResizeObserver(() => {
-    const width = Math.max(getComputedStyle(oldLink).width.match(/[\d.]+/), getComputedStyle(newLink).width.match(/[\d.]+/)) + "px"
-    button.style.left = width
-    button.style.width = `calc(100% - ${width})`
-}).observe(oldLink);
-linkArea.append(button)
-
-const origVid = oldLink.querySelector("a").href.split("/").pop()
-button.querySelector("button").onclick = ()=>
-{
-    const res = prompt(`請輸入欲替換的 Youtube影片 的 網址 或 ID\n此歌曲原始ID為: ${origVid}`, origVid)
-    if(!res) return;
-    const vid = res.length==11 ? res : res.match(/(?<=\/|v=)[A-Za-z0-9_\-]{11}/)?.[0]
-    if(!vid)
-    {
-        alert("youtube網址或ID錯誤，未替換")
-        return
-    }
-    id[songID] = vid
-    if (vid == origVid) delete id[songID]
-    GM_setValue("id", id)
-    location.reload()
+function panel(markup) {
+    const root = document.createElement('span').attachShadow({ mode: 'open' });
+    root.innerHTML = markup;
+    return root;
 }
 
-// ===== 更改延遲 ======
+// Both native dropdowns use the same element. Only the active menu owns it.
+function bindClock(replaced) {
+    const root = panel(clockUI);
+    const input = root.querySelector('input');
+    const label = root.querySelector('strong');
+    const menus = document.querySelectorAll('.dropdown-menu:has(.evt-lyrics-early-time)');
+    let seconds = read('delayNum') ?? 0;
 
-const delayNum = GM_getValue("delayNum", {})
-const delayDiv = document.createElement("div")
-delayDiv.hidden = true
-delayDiv.innerHTML = `
-<div class="dropdown-menu delayInput">
-  <span class="minus x10"><<</span>
-  <span class="minus x1"><</span>
-  <div class="s"><input id="delayInput" type="number" value="${delayNum[songID] || 0}" step="0.1"></div>
-  <span class="plus x1">></span>
-  <span class="plus x10">>></span>
-</div>
-<style>
-.delayInput * {box-sizing: border-box;}
-.delayInput {
-    display:block;
-    overflow:unset;
-    min-width: unset;
-    width: max-content;
-    left: -90% !important;
-    top: 100% !important;
-    position: absolute;
-    z-index: 114514;
-    transform: unset !important;
-}
-
-.delayInput input {
-	font-size: 1rem;
-	height: 34px;
-	background-color: #fff;
-    border: none;
-	float: left;
-	width: 60px;
-	line-height: 32px;
-	text-align: center;
-	font-family: "helveticaneuecyrbold";
-    padding: 0;
-}
-.delayInput input::-webkit-outer-spin-button,
-.delayInput input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-.delayInput .s {display:inline}
-.delayInput .s::after {
-    content: "s";
-    font-size: 0.8rem;
-    float: left;
-    text-align: center;
-    line-height: 37px;
-    color: #888;
-    background-color: #fff;
-    right: 34%;
-    position: absolute;
-    height: 0;
-}
-
-.delayInput span {
-    line-height: 33px;
-    font-size: 16px;
-    font-weight: bolder;
-    letter-spacing: -5px;
-    text-align: center;
-    display: block;
-    width: 32px;
-    float: left;
-    height: 34px;
-    cursor: pointer;
-    transition: all 0.3s;
-    padding-right: 4px;
-}
-.delayInput span:hover {
-	background-color: #d5d5d5;
-}
-</style>
-`
-
-const delayInput = delayDiv.querySelector("#delayInput")
-
-for(const np of ["minus", "plus"])
-{
-    const npNum = np=="plus" ? 1 : -1
-    for(const multiple of ["x1", "x10"])
-    {
-        const multipleNum = multiple=="x10" ? 1 : 0.1
-        delayDiv.querySelector(`span.${np}.${multiple}`).onclick = () =>
-        {
-            delayInput.value = (Number(delayInput.value) + npNum*multipleNum).toFixed(1)
-            delayInput.oninput()
+    // Seeking ignores lyricsEarlyTime, so a replaced video needs the lyrics themselves shifted.
+    function apply() {
+        if (typeof $player === 'undefined') return;
+        $player.lyricsEarlyTime = replaced ? 0 : seconds;
+        if (!replaced) return;
+        for (const lyric of $player.lyrics) {
+            lyric.start ??= lyric.StartTime;
+            lyric.end ??= lyric.EndTime;
+            lyric.StartTime = (lyric.start - seconds).toFixed(3);
+            lyric.EndTime = (lyric.end - seconds).toFixed(3);
         }
     }
-}
 
-const timeStore = []
-delayInput.oninput = () =>
-{
-    const value = Number(delayInput.value)
-    if (Number.isInteger(value)) delayInput.value = String(value)
-    if (songID in id)
-    {
-        $player.lyrics.forEach((e, i)=>
-        {
-            e.st = timeStore[i].st-value
-            e.et = timeStore[i].et-value
-        })
-    }
-    else
-    {
-        $player.lyricsEarlyTime = value
-    }
-    $player.stopLyrics()
-    $player.playLyrics()
-    const t = GM_getValue("delayNum", {})
-    t[songID] = value
-    GM_setValue("delayNum", t)
-}
-
-(async ()=>
-{
-    const timeBtns = [...await waitElementLoad("button.dropdown-toggle[data-original-title=歌詞提早設定]", 2, 0, 100)]
-    let lastBtn = null;
-    timeBtns.forEach((btn)=>btn.addEventListener("click", ()=>
-    {
-        btn.parentElement.append(delayDiv)
-        delayDiv.hidden = !delayDiv.hidden
-        if (lastBtn == btn) return
-        delayDiv.hidden = false
-        lastBtn = btn
-    }))
-    document.addEventListener("click", (e) =>
-    {
-        if (!(delayDiv.contains(e.target) || timeBtns.some((btn)=>btn.contains(e.target))))
-        {
-            delayDiv.hidden = true
+    function render(editing) {
+        if (!editing) input.value = seconds;
+        label.textContent = (seconds > 0 ? '提早' : seconds < 0 ? '延後' : '校時') + '（秒）';
+        for (const menu of menus) {
+            menu.parentElement.querySelector('.dropdown-toggle').classList.toggle('active', seconds !== 0);
+            for (const preset of menu.querySelectorAll('.evt-lyrics-early-time')) {
+                preset.classList.toggle('active', Number(preset.dataset.value) === seconds);
+            }
         }
-    });
-    document.querySelectorAll("button.dropdown-toggle[data-original-title=歌詞提早設定] ~ .dropdown-menu").forEach((e)=>e.remove());
+    }
 
+    function update(value, editing = false) {
+        if (!Number.isFinite(value)) return;
+        seconds = value;
+        apply();
+        render(editing);
+        // The site skips the redraw when the line index stays the same.
+        $player.curLyries = -1;
+        $player.stopLyrics();
+        $player.playLyrics();
+        save('delayNum', seconds);
+    }
 
-    while(typeof $player == 'undefined') await delay(100)
-    while($player?.lyrics?.length === 0) await delay(100);
-    $player.lyrics.forEach((e, i)=>{timeStore[i] = {st: e.st, et: e.et}})
-    delayInput.oninput()
-})()
+    input.oninput = () => update(input.valueAsNumber, true);
+    input.onblur = () => render();
+    input.onkeydown = event => {
+        if (event.key === 'Enter') input.blur();
+        if (!['Escape', 'Tab'].includes(event.key)) event.stopPropagation();
+    };
+    root.host.onclick = event => {
+        event.stopPropagation();
+        const button = event.composedPath().find(el => el.dataset?.step);
+        if (!button) return;
+        const delta = Number(button.dataset.step);
+        update(delta ? Math.round((seconds + delta) * 1000) / 1000 : 0);
+    };
 
+    for (const menu of menus) {
+        const group = menu.parentElement;
+        group.querySelector('.dropdown-toggle').addEventListener('click', () => {
+            const width = document.documentElement.clientWidth;
+            const size = Math.min(288, width - 24);
+            menu.style.width = size + 'px';
+            menu.style.marginLeft = Math.min(0, width - 12 - size - group.getBoundingClientRect().left) + 'px';
+            if (root.host.parentElement !== menu) menu.prepend(root.host);
+        });
+        menu.addEventListener('click', event => {
+            const preset = event.target.closest('.evt-lyrics-early-time');
+            if (preset) update(Number(preset.dataset.value));
+        });
+    }
 
+    render();
+    apply();
+    // The site fetches the lyrics once the player is ready.
+    $(document).on('ajaxComplete', apply);
+}
 
+function bindSource(original, replacement) {
+    const root = panel(sourceUI);
+    const get = id => root.getElementById(id);
+    const dialog = get('editor');
+    const field = get('video');
+    const error = get('error');
+
+    const source = document.querySelector('.mr-alert.green a[href*="youtu"]');
+    source.after(root.host);
+    showTitle(source, original);
+    if (replacement) {
+        source.style.opacity = 0.6;
+        const link = get('current');
+        link.href = link.textContent = 'https://youtu.be/' + replacement;
+        link.parentElement.hidden = false;
+        showTitle(link, replacement);
+    }
+
+    field.defaultValue = original;
+    get('original').textContent = '原始 ID　' + original;
+    get('swap').onclick = () => {
+        field.value = replacement || original;
+        error.textContent = '';
+        dialog.showModal();
+        field.select();
+    };
+    get('cancel').onclick = () => dialog.close();
+    dialog.onkeydown = event => event.stopPropagation();
+    field.form.oninput = field.form.onreset = () => { error.textContent = ''; };
+    field.form.onsubmit = async event => {
+        event.preventDefault();
+        const next = parseVideo(field.value);
+        if (!next) {
+            error.textContent = '請輸入有效的 YouTube 網址或 11 碼影片 ID。';
+            return;
+        }
+        const id = next === original ? '' : next;
+        if (id !== replacement) {
+            if (id && !await fetchTitle(id)) {
+                error.textContent = '找不到這部影片，或它不允許嵌入。';
+                return;
+            }
+            save('id', id);
+            location.reload();
+        }
+        dialog.close();
+    };
+}
+
+// Runs before the site's own ready handler reads data-video-id.
+function start() {
+    const player = document.getElementById('player');
+    const original = player.dataset.videoId;
+    const replacement = read('id') ?? '';
+    if (replacement) player.dataset.videoId = replacement;
+    bindClock(replacement);
+    bindSource(original, replacement);
+}
+
+const baseStyle = `
+    * { box-sizing:border-box }
+    :host { display:block }
+    :host,dialog { font:500 15px/1.4 system-ui,sans-serif; color:#233745 }
+    button,input { font:inherit; color:inherit; background:#fff; border:1px solid #c8d5dc;
+        border-radius:8px; padding:7px 12px; min-height:38px }
+    button { cursor:pointer; touch-action:manipulation }
+    button:hover { background:#eff6f7; border-color:#719197 }
+    button:active { background:#dcebed }
+    :focus-visible { outline:2px solid #228596; outline-offset:1px }
+    input { min-width:0; font-variant-numeric:tabular-nums }
+    [hidden],output:empty { display:none }
+    output { color:#a43728; display:block; font-size:14px; margin-top:6px }
+`;
+
+const clockUI = `
+    <style>
+        ${baseStyle}
+        :host { padding:0 10px 10px; margin-bottom:5px; border-bottom:1px solid #dae3e7 }
+        header { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px }
+        header button { min-height:28px; padding:0 5px; color:#18616b; border:0 }
+        div { display:grid; grid-template-columns:1fr 1.2fr 1.8fr 1.2fr 1fr; gap:3px }
+        div>* { padding:0; min-width:0; text-align:center; font-size:14px }
+        input { appearance:textfield; font-size:16px; font-weight:600; color:#11545c; background:#eff8f8 }
+        input::-webkit-inner-spin-button { appearance:none }
+    </style>
+    <header><strong>校時（秒）</strong><button data-step="0">歸零</button></header>
+    <div role="group" aria-label="歌詞校時">
+        <button data-step="-1" title="延後 1 秒">−1</button>
+        <button data-step="-0.1" title="延後 0.1 秒">−0.1</button>
+        <input aria-label="校時秒數，正值提早，負值延後" type="number" step="0.1" autocomplete="off">
+        <button data-step="0.1" title="提早 0.1 秒">+0.1</button>
+        <button data-step="1" title="提早 1 秒">+1</button>
+    </div>`;
+
+const sourceUI = `
+    <style>
+        ${baseStyle}
+        :host { display:inline; font:inherit; color:inherit; word-break:normal; overflow-wrap:anywhere }
+        div { margin-top:6px }
+        #submit,#swap { background:#205b62; border-color:#205b62; color:white }
+        #submit:hover,#swap:hover { background:#17454b }
+        #swap { margin:3px 0 }
+        a { color:inherit }
+        dialog { width:min(425px,94vw); max-height:90dvh; border:none; border-radius:18px;
+            background:#fff; padding:clamp(16px,4vw,24px);
+            box-shadow:0 14px 60px #14243333; color-scheme:light }
+        dialog::backdrop { background:#10212c70 }
+        h2 { font-size:21px; margin:0 0 18px }
+        p { font-size:14px; margin:8px 0 0; color:#536675 }
+        #video { width:100%; margin-top:6px }
+        footer { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin-top:22px }
+        [type=reset] { margin-right:auto; padding-inline:2px; border-color:transparent; color:#20646b }
+    </style>
+    &emsp;<button id="swap" aria-haspopup="dialog">更換影片</button>
+    <div hidden>替換片源：<a id="current" target="_blank" rel="noopener noreferrer"></a></div>
+    <dialog id="editor" aria-labelledby="heading">
+        <form novalidate>
+            <h2 id="heading">更換影片</h2>
+            <label for="video">YouTube 網址或影片 ID</label>
+            <input id="video" autocomplete="off" spellcheck="false" placeholder="https://youtu.be/…">
+            <p id="original"></p>
+            <output id="error" role="alert"></output>
+            <footer>
+                <button type="reset">還原片源</button>
+                <button type="button" id="cancel">取消</button>
+                <button type="submit" id="submit">套用並重新整理</button>
+            </footer>
+        </form>
+    </dialog>`;
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+else start();
