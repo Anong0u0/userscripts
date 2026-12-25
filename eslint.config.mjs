@@ -22,7 +22,7 @@ export default [
     },
     {
         // 舊寫法，能正常執行；改寫到哪支就從這裡拿掉哪支
-        files: ["TronClass-Copilot", "jpmarumaru-羅馬拼音歌詞", "動畫瘋評分顯示", "小說語音朗讀"].map((dir) => `${dir}/*.user.js`),
+        files: ["TronClass-Copilot", "動畫瘋評分顯示", "小說語音朗讀"].map((dir) => `${dir}/*.user.js`),
         rules: { "no-async-promise-executor": "off", "no-cond-assign": "off", "no-delete-var": "off", "no-useless-escape": "off" },
     },
     { files: ["**/*.mjs"], languageOptions: { globals: globals.node } },
